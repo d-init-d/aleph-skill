@@ -54,9 +54,16 @@ def _run_stage(name: str, command: list[str], cwd: Path) -> dict[str, Any]:
     proc = subprocess.run(
         command,
         cwd=str(cwd),
-        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        env={
+            **os.environ,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONUTF8": "1",
+            "PYTHONIOENCODING": "utf-8",
+        },
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     return {

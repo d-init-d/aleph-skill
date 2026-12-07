@@ -24,8 +24,15 @@ from aleph import PACKAGE_VERSION, VALIDATOR_VERSION  # noqa: E402
 from aleph.adapters_registry import registry  # noqa: E402
 from aleph.auto_causal import _split_causal_chain, propose_model  # noqa: E402
 from aleph.packs import validate_all_packs  # noqa: E402
-from aleph.research_feedback import _extract_sensitivity_swings, generate_research_feedback  # noqa: E402
-from research_gateway import COMMAND_ROUTES, ROUTE_SECRET_ENV_KEYS, _route_needs_network  # noqa: E402
+from aleph.research_feedback import (  # noqa: E402
+    _extract_sensitivity_swings,
+    generate_research_feedback,
+)
+from research_gateway import (  # noqa: E402
+    COMMAND_ROUTES,
+    ROUTE_SECRET_ENV_KEYS,
+    _route_needs_network,
+)
 from run_pipeline import run_pipeline  # noqa: E402
 
 
