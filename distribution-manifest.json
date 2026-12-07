@@ -1,10 +1,10 @@
 {
   "schema_version": "2.0.0",
-  "package_version": "2.11.0",
+  "package_version": "2.12.0",
   "algorithm": "sha256",
   "self_excluded": "distribution-manifest.json",
-  "file_count": 603,
-  "tree_sha256": "601f6a98ef1de3b5fab7270e720a1b286ce26be8193f338b073f68359a9d2a7c",
+  "file_count": 648,
+  "tree_sha256": "6bd2009d6b231be14567976aabb252d19547f63c9ad6d2c98571b62a487689c7",
   "files": [
     {
       "path": ".github/release-notes/v2.0.1.md",
@@ -30,6 +30,11 @@
       "path": ".github/release-notes/v2.11.0.md",
       "sha256": "fa25b75d60b9ea37385f16258ea50d4ab9aeb62b36330b50f46a9f04a087f6bc",
       "size": 6129
+    },
+    {
+      "path": ".github/release-notes/v2.12.0.md",
+      "sha256": "ff9c67ee15325802aa1fbe866b62fbb150be1a90a1bbcbcfad8cf461fe30f262",
+      "size": 5943
     },
     {
       "path": ".github/release-notes/v2.2.0.md",
@@ -118,8 +123,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "91ebfe4110ae9e2353cc4a2a61515837b1f98ae425a9f7f4a99136bf00a146fd",
-      "size": 55516
+      "sha256": "101695751faf48b156466e4959970410589bb9a806ac41696da66ca33fdc9158",
+      "size": 58142
     },
     {
       "path": "LICENSE",
@@ -128,18 +133,18 @@
     },
     {
       "path": "README.md",
-      "sha256": "d758bb06a8a3bc6479efc9beacefd768edb6d78b852ce7dcf0b34fe70769f075",
-      "size": 17784
+      "sha256": "85c7fcc5cffa86a429cfb39e308b3d7270ad2f14a49f76a78e64e5bdf6380616",
+      "size": 18899
     },
     {
       "path": "README.vi.md",
-      "sha256": "cb4eae37408854c7c8b285f75212818373fb00709a1986b2af20a99d5fb1bd81",
-      "size": 18380
+      "sha256": "0e8b8af61bb595bada3421b1919e1be7210f79a60a02ad9fb8aaa70fec63da67",
+      "size": 19436
     },
     {
       "path": "SKILL.md",
-      "sha256": "4545846da959d7d966e9748eeaae4ef1a8501abaf44fb194e48bf06f6bdccfa7",
-      "size": 19162
+      "sha256": "901c11ea306f857cb7a92b00d0925e5742f1e66409f3595f6b9c9639be01edea",
+      "size": 19573
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -163,22 +168,27 @@
     },
     {
       "path": "adapters/external/aider.json",
-      "sha256": "e99c325b56f27ab6eff67a4aec6b4d47fd11c0b145ae9fc223b7e71bcfdb1b62",
+      "sha256": "005d38565eaf578905bb5b2ddc308a33cb3c3f6a4e8dec6af5d0979bf9e999b3",
       "size": 908
     },
     {
+      "path": "adapters/external/gemini-task.json",
+      "sha256": "117c6088d23d74a4eaa7c33cb4acd72333517e4708a58df13816a351ec3e2e86",
+      "size": 881
+    },
+    {
       "path": "adapters/external/generic-cli.json",
-      "sha256": "38cba0f321cf2daa3c8bf986340e8e4711743a0d5ed2bd0321d25ce03d44017c",
+      "sha256": "ee0b2e4ec79de03bf5b858a2797e84f7a2bc979bd0b1beb63b1d4ad138e0e014",
       "size": 881
     },
     {
       "path": "adapters/external/grok-build.json",
-      "sha256": "3524a54413806aedc38d0de82d07b00558156d3d93284ee8c0ab6193674301f3",
+      "sha256": "adf7587fdc4f6acf4b9032b496e3aedde422ed955de009a571474c8aad35718d",
       "size": 911
     },
     {
       "path": "adapters/generated/continue.md",
-      "sha256": "5583d38d67f329b7c00ecec6afffa7a16ea8af405279944023f8f19d0972fa2f",
+      "sha256": "0dd3243aa8178877cd894c8bf8938522d1d278f452a44bfd0e7132a02c1c0f55",
       "size": 3448
     },
     {
@@ -188,8 +198,8 @@
     },
     {
       "path": "adapters/registry.json",
-      "sha256": "e3aa90ccdbfa5b7d6f8579e573a3c1b667ede552fbe9abf8fd6ec0590979e01e",
-      "size": 8292
+      "sha256": "6189c3cfba84da714aaa821c33df2cbc55041a3d6b6edd2fc337224c04c805ee",
+      "size": 9383
     },
     {
       "path": "agents/openai.yaml",
@@ -198,8 +208,8 @@
     },
     {
       "path": "component-lock.json",
-      "sha256": "fd190b4ea95853aae4eda3bddaa74f44f458fa2bb2f213c04d866b3e96ec60de",
-      "size": 147006
+      "sha256": "48e026def38d7c008ce2b7210bae0de918d95efce054429f101c355182da150b",
+      "size": 149111
     },
     {
       "path": "components/d-research/AGENTS.md",
@@ -208,8 +218,8 @@
     },
     {
       "path": "components/d-research/CHANGELOG.md",
-      "sha256": "643f6639d9b56bc2e7fe5a743b5d366247b4f8766e0be04b5fe76928122bcb66",
-      "size": 92537
+      "sha256": "47d5616fca902c23c1f0ff92e9b1d2f3377a45da71b6dd296eaf41730ac560ef",
+      "size": 96405
     },
     {
       "path": "components/d-research/CONTRIBUTING.md",
@@ -223,18 +233,23 @@
     },
     {
       "path": "components/d-research/README.md",
-      "sha256": "437f2d097be2d83f4ddd2950c01dd229ae5c26507802c8f352620b912c121e3e",
-      "size": 64827
+      "sha256": "0e11eea655f6ea809b9f7de330c03fddcf1bac0a269c2a5abbba7d92c0bbdfa2",
+      "size": 65822
     },
     {
       "path": "components/d-research/README.vi.md",
-      "sha256": "0df46f941c6b79b6dab32bb4082cb6ca65030274bafe77bee3a0944262e08476",
-      "size": 29949
+      "sha256": "1d3c2ff626e68a280e98e6772c6ff76460fa94764353eda0bfd478de2a0faa19",
+      "size": 30749
     },
     {
       "path": "components/d-research/SKILL.md",
-      "sha256": "2dab44bb76d2643df41c1e8b7e9091437992fa60b1f28eb3c0edc3329b834ef1",
-      "size": 18815
+      "sha256": "344322b7bfd3225642a52fa1e3689310def7909e9bef293cf76bbe9a751400be",
+      "size": 19079
+    },
+    {
+      "path": "components/d-research/adapters/antigravity.md",
+      "sha256": "0f6d3c8d90feec563b6fd579bd8f00f00843d19d3ba7e08399ec0e8e9ee0f427",
+      "size": 1002
     },
     {
       "path": "components/d-research/adapters/citation-resolver.md",
@@ -252,6 +267,11 @@
       "size": 805
     },
     {
+      "path": "components/d-research/adapters/gemini-task.md",
+      "sha256": "ea47147cc0951925e11158c88d6f2cc93622c37938d9accbf753a0f13b0a8c58",
+      "size": 1143
+    },
+    {
       "path": "components/d-research/adapters/generic-browser.md",
       "sha256": "fa99697901bedbf2b9739ce086f2a07deaf9a4eebdc54b5bb40f5b67508708d8",
       "size": 2534
@@ -265,6 +285,11 @@
       "path": "components/d-research/adapters/playwright.md",
       "sha256": "062428831d30c4c91b56679a4f1ee00a7652ed63fa70a859f0abca6838912774",
       "size": 3624
+    },
+    {
+      "path": "components/d-research/adapters/subagent-handoff.md",
+      "sha256": "1628ab402b0f83001095133555788e52223230c1401785ee641d49ce9bd4fc9c",
+      "size": 2000
     },
     {
       "path": "components/d-research/adapters/translation.md",
@@ -335,6 +360,16 @@
       "path": "components/d-research/docs/release-v3.1.1.md",
       "sha256": "2b5a56ae58b3785c7d6765987b0e96a4907f2357a2eea384a3566e45a22ecdb6",
       "size": 1887
+    },
+    {
+      "path": "components/d-research/docs/release-v3.10.0-rc.1.md",
+      "sha256": "586c25241854d88ec2b4e99c30e7a386dabea08a3bf26803c1290b34a4dc0128",
+      "size": 2575
+    },
+    {
+      "path": "components/d-research/docs/release-v3.10.0.md",
+      "sha256": "8cd6194772c46c112a351cd490f427628fb32cb95f372dd6c52fdf4c438050b5",
+      "size": 7370
     },
     {
       "path": "components/d-research/docs/release-v3.2.0-rc.1.md",
@@ -488,8 +523,8 @@
     },
     {
       "path": "components/d-research/docs/upgrade-completion.md",
-      "sha256": "56180ddb7a51b55ec37281b2a17b928f98a326b30e4edc9aa3b30993624f991a",
-      "size": 1753
+      "sha256": "8cfe9943a4afe279f29f7bae86a8a10b52f973b0f2f89f3d30e0fb878bf1bb5f",
+      "size": 1754
     },
     {
       "path": "components/d-research/docs/upgrade-v3.1.1-to-v3.2.0.md",
@@ -698,18 +733,18 @@
     },
     {
       "path": "components/d-research/package-lock.json",
-      "sha256": "3fca99b7e20cbe42a8d0a5bf14740526685dc66aed5f79372e8953f685d04968",
-      "size": 1777
+      "sha256": "356e508514986125688ec170e7e91591f877d970e5ad397d0ac867fcdbe4c2d4",
+      "size": 1779
     },
     {
       "path": "components/d-research/package.json",
-      "sha256": "fa3bbf73daf7c353ce08f943899aa451437b423fa96c975b9a1945f551082488",
-      "size": 9253
+      "sha256": "32cf5b11b427620bf0f1df0f09c8f35a54eff4b46a975e921bc421ad768b7ccb",
+      "size": 9908
     },
     {
       "path": "components/d-research/pyproject.toml",
-      "sha256": "9204dc361b41c4d994ce84aef74bde3f8a7ec6e12f151ab0cd8bad5025079706",
-      "size": 3063
+      "sha256": "8179ad62063d2914cf385fbc08eb1090e28cd04fcaf6f861ad371bd0aee7ba75",
+      "size": 3064
     },
     {
       "path": "components/d-research/references/academic-databases.md",
@@ -903,8 +938,8 @@
     },
     {
       "path": "components/d-research/references/research-plan-protocol.md",
-      "sha256": "7028501344b6c4675c91fd0841ade18dd751d4093476006a984d6b69f2eb2721",
-      "size": 21313
+      "sha256": "4a596dc6f5d6eef5bfb78648c7117f84c1a49208ebdadb67eb9cb13976f0611a",
+      "size": 21451
     },
     {
       "path": "components/d-research/references/safety-and-access-policy.md",
@@ -913,8 +948,8 @@
     },
     {
       "path": "components/d-research/references/script-inventory.md",
-      "sha256": "3e7c81e3da3a2de1879962e85cf7ee16f4db5c86f7f9b391c02059f9e41d1d40",
-      "size": 14121
+      "sha256": "3a340c4aa2aac9e12627108ba0ac057ddb3cc3e5b10cf2b0456166effb6d314a",
+      "size": 14466
     },
     {
       "path": "components/d-research/references/self-exposure-audit.md",
@@ -1068,8 +1103,8 @@
     },
     {
       "path": "components/d-research/scripts/check_contract.py",
-      "sha256": "c4031585cbc7542755245b152f59ad24553c7a90e5f6d9c2ba0cd3e2c479ba4d",
-      "size": 224650
+      "sha256": "cf3ff4a370418861f3f7c3feb2498019db07454639fa4c78bf73852bfb82f19f",
+      "size": 224841
     },
     {
       "path": "components/d-research/scripts/check_doc_examples.py",
@@ -1128,8 +1163,8 @@
     },
     {
       "path": "components/d-research/scripts/embed_corpus.py",
-      "sha256": "e4cb7fce055adb82813e0b6b4cef27d51de779232308b7c655501b62df546143",
-      "size": 59306
+      "sha256": "1a622797a7fefa1f2dcdb638c5c2941d24299096a920aa7cab97aba6b72fd134",
+      "size": 64073
     },
     {
       "path": "components/d-research/scripts/eval_harness.py",
@@ -1138,8 +1173,8 @@
     },
     {
       "path": "components/d-research/scripts/evidence_ledger.py",
-      "sha256": "91a128aefaf79194149e114730a0a454c8c017bd32b446fb5cb24a5769ae3d96",
-      "size": 84613
+      "sha256": "3384abc3c6696832bb169acf7c2a710a325983242ecf8c6cc912b1c2becfef6e",
+      "size": 107409
     },
     {
       "path": "components/d-research/scripts/execution_evidence.py",
@@ -1268,8 +1303,8 @@
     },
     {
       "path": "components/d-research/scripts/reconciliation.py",
-      "sha256": "2b3f60ee5f8b8359c0b68dc91c60e5291cb79d08772fa309041ca4712e5a0f33",
-      "size": 33849
+      "sha256": "0f425899deee29fccaafb5aab4a6ca841d3a2f9be6ea6d195a3293eabec946ae",
+      "size": 36423
     },
     {
       "path": "components/d-research/scripts/release_verify.py",
@@ -1288,8 +1323,8 @@
     },
     {
       "path": "components/d-research/scripts/research_plan.py",
-      "sha256": "c0795e05c80fc759c826d7271b8c9d85b31e198eb849eadb5732b892e602bfec",
-      "size": 223755
+      "sha256": "6de406494fe8f61da6932539459e12bb0f5bfb7a8d678f4615dd9b81d542daec",
+      "size": 232266
     },
     {
       "path": "components/d-research/scripts/resource_limits.py",
@@ -1333,8 +1368,8 @@
     },
     {
       "path": "components/d-research/scripts/source_grounding.py",
-      "sha256": "26713a36f69e1f01d8b2c82c837fa209bfa79e6aea8b4b6a68d801b9629f576b",
-      "size": 21260
+      "sha256": "c63149bcc8c1889ae0c6f6803189c46ff64295e8bc02fa3ceebb1d3cd1ced46e",
+      "size": 27029
     },
     {
       "path": "components/d-research/scripts/translate.py",
@@ -1348,8 +1383,8 @@
     },
     {
       "path": "components/d-research/scripts/web_search.mjs",
-      "sha256": "53166a4f8642be42f5fa3585e3c8dd2b7f9a722e3532873e6b217eecf2e89ca2",
-      "size": 75232
+      "sha256": "345a7a0f29e8e73fdd559dd5ecff99304fccf00f2190b5eeb7ccb3c33bf931c7",
+      "size": 93410
     },
     {
       "path": "components/d-research/scripts/wikidata.py",
@@ -1398,8 +1433,8 @@
     },
     {
       "path": "components/d-research/templates/interop-contract.json",
-      "sha256": "39f0e9762879b3514828924c6614aac811810c54a5df07d571e2d6bee4b0af09",
-      "size": 1935
+      "sha256": "75407cb1116fb17b8c3ace0bee3acffe4e32259349c94a369019696508c0d23a",
+      "size": 1936
     },
     {
       "path": "components/d-research/templates/investigation-scope.json",
@@ -1433,8 +1468,8 @@
     },
     {
       "path": "components/d-research/templates/route-manifest.json",
-      "sha256": "873b9389c13b914cea81f2006c2c397e1df74efa9a051651f55e907e352f2210",
-      "size": 37019
+      "sha256": "2164b7756557db08ed40049f6b5980d67155e068be5a799be6d22a360c922994",
+      "size": 37024
     },
     {
       "path": "components/d-research/templates/screening-log.csv",
@@ -1458,18 +1493,23 @@
     },
     {
       "path": "package-lock.json",
-      "sha256": "3cc68ce9fcf8d60e807ba6b8d6dcfaa675adf2fdbdaf05c49c0be1446b687562",
+      "sha256": "b537bd5bd634cdfad84d03d5a6f4fa4c6ad3743ead385ee1618d74af1339dda2",
       "size": 232
     },
     {
       "path": "package.json",
-      "sha256": "d88f4f88a85c9ea16e6b22e877b69bd22c3cee6cdb05de0366335548a280e492",
+      "sha256": "da15a5c870f2a23389ce6cd9d3f85ef6007200c5206522bf0f4f4850adbd7297",
       "size": 2296
     },
     {
       "path": "packs/climate/calibration-policy.json",
-      "sha256": "5e4321851bf95fa64855fbd15293026305ebc4bd6b41507bc92d73a9517ad055",
-      "size": 347
+      "sha256": "c07cf9089cb62faf8faa1152136b7ae30d894dba5745730400b61c2ce5766417",
+      "size": 3382
+    },
+    {
+      "path": "packs/climate/data/noaa_gistemp_enso_2023_2025.json",
+      "sha256": "241b789ad059b97d7cc171729a6a00eda24f85d2a1eaa11cbb56211fe7655eaf",
+      "size": 4459
     },
     {
       "path": "packs/climate/data/public-sample.json",
@@ -1488,8 +1528,153 @@
     },
     {
       "path": "packs/climate/hindcast/case-001.json",
-      "sha256": "152a67264dbb8a89b7af76d97b1944a640c1bf3db6a821fbac810911988837b5",
-      "size": 1371
+      "sha256": "3e67b26748e31978f1553ddda9e369ea3b63ca488e693579e5f37d6ddabf6b00",
+      "size": 3240
+    },
+    {
+      "path": "packs/climate/hindcast/case-002.json",
+      "sha256": "d77890e8b03ee9e6e39bdfd69a420d02182d710962da8318a6a0d3ba7fb15ed6",
+      "size": 3241
+    },
+    {
+      "path": "packs/climate/hindcast/case-003.json",
+      "sha256": "56b16b165f41e45f3302acc53b3afadc414d152ab35c4624c104a6c0da292699",
+      "size": 3239
+    },
+    {
+      "path": "packs/climate/hindcast/case-004.json",
+      "sha256": "898859faea236a83060d9e52593efa781470f8fca6bcec8a071fb6f83bbab4ed",
+      "size": 3240
+    },
+    {
+      "path": "packs/climate/hindcast/case-005.json",
+      "sha256": "7f9cafd1232e6162a5156779d1a1d3f778dfc64bc6a54da4ee478b5c374c17db",
+      "size": 3239
+    },
+    {
+      "path": "packs/climate/hindcast/case-006.json",
+      "sha256": "0a7181af7bf225767d17c4cceeeb6ba9948625bf90e26c1b26704b434dbb0ac7",
+      "size": 3240
+    },
+    {
+      "path": "packs/climate/hindcast/case-007.json",
+      "sha256": "bcf9bd4c9025dbeca25da9b63a877094b29f2d5df52ced595a7dad1b66f12abf",
+      "size": 3239
+    },
+    {
+      "path": "packs/climate/hindcast/case-008.json",
+      "sha256": "0aca8e4c2f99be6eb85463b2665c381344cf39a7a515461bf3495fc204909250",
+      "size": 3240
+    },
+    {
+      "path": "packs/climate/hindcast/case-009.json",
+      "sha256": "79e94e8ce37bf655b10b2fdab9fe0a75cf0e85af46f0d9cf2a7d189eccac2513",
+      "size": 3241
+    },
+    {
+      "path": "packs/climate/hindcast/case-010.json",
+      "sha256": "e46ed01e19a49e2fdf102d38fef7c08ffb1411ffe3166f290ef1e4e74ebf375b",
+      "size": 3241
+    },
+    {
+      "path": "packs/climate/hindcast/case-011.json",
+      "sha256": "d4a85ce1dd8ff1f1b241703a9a1f0f522ee28135795961e916a75a57d68aaade",
+      "size": 3241
+    },
+    {
+      "path": "packs/climate/hindcast/case-012.json",
+      "sha256": "f378c84a11b86082a35b90891449125b515eaf0feaccd6bc62187f6a63a5f26b",
+      "size": 3238
+    },
+    {
+      "path": "packs/climate/hindcast/case-013.json",
+      "sha256": "da5aefdd1c0ca7936767bc696d464cd5f1407c066b865cb7a5c8d839d04c6936",
+      "size": 3237
+    },
+    {
+      "path": "packs/climate/hindcast/case-014.json",
+      "sha256": "84bb92183a880fba39a5a26849225968901d82467c307cc3307f74b60d520bc8",
+      "size": 3238
+    },
+    {
+      "path": "packs/climate/hindcast/case-015.json",
+      "sha256": "11381fd47e1c3a4ed579317d40a56b49d35396191edc3acb64ffba81dc41190f",
+      "size": 3241
+    },
+    {
+      "path": "packs/climate/hindcast/case-016.json",
+      "sha256": "5b142821ef4ba83e41f0d6028ffb59228626328e826b1e1dbc1971dd296bfd94",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-017.json",
+      "sha256": "3085bc3f673ad50fe6facf559d6c404a80670a116f3ca80fbf34676e38d152d3",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-018.json",
+      "sha256": "af672d0bf8c8a9c761af85edfe21b1a7314367534dc9565c0a692b8cbd807007",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-019.json",
+      "sha256": "fbab89117697a6d26dc7fd801a0f5aa40f860ef18d23e8a371dfe86209cd38fd",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-020.json",
+      "sha256": "53bec08c2fa4e1852165243926a1bfffdbec00d1a9b0dab00ddf7c1a767c2b8a",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-021.json",
+      "sha256": "8fbf41b36dffdc035246a0812a24bbc81da755c3072c4ede584303be4f70e226",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-022.json",
+      "sha256": "4b762ad13d827d6339a6940f3d1db75b099bff426936aba8f392bc0f8bb21d01",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-023.json",
+      "sha256": "47477961c44b6cb4bc611cede8dc93c791d0c0ca2dd372253690e10ef7ab51eb",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-024.json",
+      "sha256": "1fce5ef87857e377ccdfab11063cad06d8969156f04f1195cc5b46491e1b10cd",
+      "size": 3240
+    },
+    {
+      "path": "packs/climate/hindcast/case-025.json",
+      "sha256": "80edc90b13101adf3a3ac166c41afb50dbe7d6ac21d2c153acbf382930a52cb6",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-026.json",
+      "sha256": "5dab89f869fb25ad0d1d8b56f296fa2760edd434f833e46107c4f945b6719302",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-027.json",
+      "sha256": "b6669bfe88b68f4b5f77e6de21cec19d5a96c116b796c24fc4d29ecbda699072",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-028.json",
+      "sha256": "531489f942c9bad138abac5eec4a1942a3b50e26b7efe9deb396f0febc6c7bbb",
+      "size": 3243
+    },
+    {
+      "path": "packs/climate/hindcast/case-029.json",
+      "sha256": "ff6fb79352e0c7bd439febf7826ed309cf372a91b0e3a13f672492c14825e383",
+      "size": 3242
+    },
+    {
+      "path": "packs/climate/hindcast/case-030.json",
+      "sha256": "e76b94aa31ced9b37f09764ecb9bdd11d5ed255c0cfe9f802762a73a8dc06e6f",
+      "size": 3239
     },
     {
       "path": "packs/climate/mechanisms.json",
@@ -1498,8 +1683,8 @@
     },
     {
       "path": "packs/climate/pack-manifest.json",
-      "sha256": "c25f247447fb8a90e3008a6ba45cbcb3229b3b75e5bf612d7d964183c107f06c",
-      "size": 533
+      "sha256": "6de6b2233b478c73ec147a87d47eca949812c3d4b4c0bfa4a56e348b6941945d",
+      "size": 581
     },
     {
       "path": "packs/climate/priors.json",
@@ -1513,8 +1698,8 @@
     },
     {
       "path": "packs/climate/variables.json",
-      "sha256": "af3a6a312bd7a91d4b385ccda3df6f4be93fa9a76d04879c49f833e0a3c1d863",
-      "size": 449
+      "sha256": "433458a2948e7f712fa7086ba0362d11b926ffdb08e411ceee86e9353da29a32",
+      "size": 2870
     },
     {
       "path": "packs/economics/calibration-policy.json",
@@ -1708,13 +1893,18 @@
     },
     {
       "path": "packs/economics/variables.json",
-      "sha256": "e415ce16a787ec86c0121be63257ae0e830d796d4dd8f063fe9373ad00138b53",
-      "size": 455
+      "sha256": "c31b470b972bb4f41c82f5e03a6fd11e849e12f27c1b74f019dadc1c3303908d",
+      "size": 3323
     },
     {
       "path": "packs/geopolitics/calibration-policy.json",
-      "sha256": "6567e5242c0f9d2acd17067c134394de8880bd8eb32a69929d085cd0f9c8c49a",
-      "size": 355
+      "sha256": "8be44b84a6b7ba7be87ff5ad5125de106307a70dfd25ac8377738eb4b8441608",
+      "size": 354
+    },
+    {
+      "path": "packs/geopolitics/data/imf_unctad_suez_transit_2023_2024.json",
+      "sha256": "a322fa69a724335610c7286d4b1f9b6a1e7dd51f756eb7f951ca853a3399ce57",
+      "size": 379
     },
     {
       "path": "packs/geopolitics/data/public-sample.json",
@@ -1733,8 +1923,8 @@
     },
     {
       "path": "packs/geopolitics/hindcast/case-001.json",
-      "sha256": "e4cd99acc7d95ca70f0bd4cb41797f3da13f8bdc648cd6cc9f5759f94d0f42fa",
-      "size": 1411
+      "sha256": "09137b53c1754f91b45118a4a31224f5f24373acd9b70bb2ba4a21d0d72d918b",
+      "size": 2433
     },
     {
       "path": "packs/geopolitics/mechanisms.json",
@@ -1743,8 +1933,8 @@
     },
     {
       "path": "packs/geopolitics/pack-manifest.json",
-      "sha256": "df1bedd23740b1a52e36ea930536cea50dceb01f5a724adc0031430f932a5fd3",
-      "size": 548
+      "sha256": "59f3c6e5480e02796cc23f449b28f79ce871edf813c540d04f1cd1e848b115ba",
+      "size": 583
     },
     {
       "path": "packs/geopolitics/priors.json",
@@ -1758,13 +1948,18 @@
     },
     {
       "path": "packs/geopolitics/variables.json",
-      "sha256": "edfd67972a7eef48b32cb035555337464c093c0c691de0661cdbf274150a6d6c",
-      "size": 461
+      "sha256": "90cb956a0fb81c77d7a13a849f0a3d82474f3b0ee67c96a6de17030a1683aac0",
+      "size": 2365
     },
     {
       "path": "packs/healthcare/calibration-policy.json",
-      "sha256": "cd2241840d578f779a14dc69b9a6de4c7e811587ac9eb07846cac18dda470b81",
-      "size": 353
+      "sha256": "84b7df1ca68fcebf1defc18c08fce2df451170c2d9e7e934f606af44762262d8",
+      "size": 352
+    },
+    {
+      "path": "packs/healthcare/data/cdc_flu_vax_hospitalization_2022_2024.json",
+      "sha256": "1362436f424b7cc6fffbe0f891da7429dfd16d3a437574b3c1845dda57be625f",
+      "size": 349
     },
     {
       "path": "packs/healthcare/data/public-sample.json",
@@ -1783,8 +1978,8 @@
     },
     {
       "path": "packs/healthcare/hindcast/case-001.json",
-      "sha256": "261d495074e5147cac60f2f754e03d0bb98d7296983a30f3ce30db14165fbd4f",
-      "size": 1401
+      "sha256": "85e742540b37edc3aaee266fc5b4aadf935ef612525576a52b9f2cf249b60a0d",
+      "size": 2429
     },
     {
       "path": "packs/healthcare/mechanisms.json",
@@ -1793,8 +1988,8 @@
     },
     {
       "path": "packs/healthcare/pack-manifest.json",
-      "sha256": "7651410b29628b4ecd5aaa9add4cdfc3f1378f970825802c5d3d0642592270da",
-      "size": 528
+      "sha256": "8231d405532c456b6fe270ae50b6dc7657d9e6710e401f0ebb40b23ef19a9daa",
+      "size": 567
     },
     {
       "path": "packs/healthcare/priors.json",
@@ -1808,13 +2003,18 @@
     },
     {
       "path": "packs/healthcare/variables.json",
-      "sha256": "47fd1754bb7aa96fdd924bee81cc0a0d2a7ef158780824389cd9eb6389601130",
-      "size": 458
+      "sha256": "926aa4779f0a2839c6c6bba8d49715bcb2ed8d1afaadc1901eceecd2fc36c3a7",
+      "size": 2321
     },
     {
       "path": "packs/history/calibration-policy.json",
-      "sha256": "ef481ba5ae6e0c5985ff8586d8d1e245e5d104851298f069bb7eb325d895a028",
+      "sha256": "f97d0f3c765ba2c4143ef3841482324e3c5da0ee7dd6ac306fbfc8dc0f791f42",
       "size": 347
+    },
+    {
+      "path": "packs/history/data/fao_food_price_index_2019_2025.json",
+      "sha256": "43767b9d908df9f21fdfcfa3e70b746d03438310a4975d6ff9264533eae2c7bb",
+      "size": 492
     },
     {
       "path": "packs/history/data/public-sample.json",
@@ -1833,8 +2033,8 @@
     },
     {
       "path": "packs/history/hindcast/case-001.json",
-      "sha256": "78a657bcc6722149fc51bc506fa9cf29761a403b5004e124988da70c91dd9e03",
-      "size": 1371
+      "sha256": "a7bdaa56c84459870785ac3248cc84d766f9fd488149d6a8067b5b6c31c4ac1d",
+      "size": 2344
     },
     {
       "path": "packs/history/mechanisms.json",
@@ -1843,8 +2043,8 @@
     },
     {
       "path": "packs/history/pack-manifest.json",
-      "sha256": "9f1cf49a723607bae2630d00a3181996c31db4ba30c7c6f2436d26ccf122b06e",
-      "size": 550
+      "sha256": "3897b2be00bdd652d0a1cde71f32ac124ae365adc89a958d5b93b57e8ea9a407",
+      "size": 582
     },
     {
       "path": "packs/history/priors.json",
@@ -1858,13 +2058,18 @@
     },
     {
       "path": "packs/history/variables.json",
-      "sha256": "8403081a3c7bc42fdca77ec9b54ec5d7b6ce47910f4f617bce89e6dea30f1ec8",
-      "size": 449
+      "sha256": "035df4fd743e5df4cb58e59bbbf913ef9e12c0d6cfa168cb4d62479358eb9a0e",
+      "size": 2301
     },
     {
       "path": "packs/policy/calibration-policy.json",
-      "sha256": "3ff39ca4c577d1a3d0fa2522b8009b415a0c02bc6238e82281df5f04bd116e30",
-      "size": 345
+      "sha256": "a26873da3e1bdef8041f429b5f3430ebc22fc53cb057617573655066de760c70",
+      "size": 343
+    },
+    {
+      "path": "packs/policy/data/eu_ets_carbon_price_2020_2025.json",
+      "sha256": "6ca1229438bd392556544b677ba5fe7f891556eee81399cadfb73753109a0c04",
+      "size": 428
     },
     {
       "path": "packs/policy/data/public-sample.json",
@@ -1883,8 +2088,8 @@
     },
     {
       "path": "packs/policy/hindcast/case-001.json",
-      "sha256": "ab3e18417ba660f086521cc972c26c012e48c137ef01f23b93e411f101548cc6",
-      "size": 1361
+      "sha256": "337c2ace8218b3cbbc16270c5dbc7358a566c4c77c628edcf5660db7338de942",
+      "size": 2294
     },
     {
       "path": "packs/policy/mechanisms.json",
@@ -1893,8 +2098,8 @@
     },
     {
       "path": "packs/policy/pack-manifest.json",
-      "sha256": "bdb43c43c237f43c12d97db54762b274db39f321c3f1451b40677c116de1e92e",
-      "size": 525
+      "sha256": "3ff1a243ed28a83609f9b9afd84a78b27783b522eb79a74c308239ebd53bde38",
+      "size": 556
     },
     {
       "path": "packs/policy/priors.json",
@@ -1908,13 +2113,18 @@
     },
     {
       "path": "packs/policy/variables.json",
-      "sha256": "45bbceed9ccce53d832d9607881ad455bafbe0631aa0e06b25422c6aa304384e",
-      "size": 446
+      "sha256": "232c2e23d2309892fa5b3f91180584d3e853a64509050f6342a697a6aa99e5e9",
+      "size": 2239
     },
     {
       "path": "packs/technology/calibration-policy.json",
-      "sha256": "738a569e06728fcfd45565987b091fd8a7ce88194ef04bea911200297cb61a69",
-      "size": 353
+      "sha256": "3c3145890f2b74c28662d669836b39cb3cb642ec3fc1c1da7238d2277d9674ae",
+      "size": 352
+    },
+    {
+      "path": "packs/technology/data/owid_irena_solar_pv_2015_2024.json",
+      "sha256": "dc12804cae6e090c7f36dce152e0672182675553985592f12e8a822365f6348c",
+      "size": 411
     },
     {
       "path": "packs/technology/data/public-sample.json",
@@ -1933,8 +2143,8 @@
     },
     {
       "path": "packs/technology/hindcast/case-001.json",
-      "sha256": "931f7032cb7922161326b83b41777c322bd2178c5dd991dd745173f60462feb3",
-      "size": 1401
+      "sha256": "c75004608bc135e008246f88ac7a62b1484f230fb940ecd17c3d37d09c863a3e",
+      "size": 2403
     },
     {
       "path": "packs/technology/mechanisms.json",
@@ -1943,8 +2153,8 @@
     },
     {
       "path": "packs/technology/pack-manifest.json",
-      "sha256": "baa36bce850af5ef5627aede840ac349bc07750f6ebaf9a51fcc17934cfdfdad",
-      "size": 540
+      "sha256": "eb01308529715fd57345954b57990d566aa77e0fc5c7d7ece02892d3eb0f416c",
+      "size": 571
     },
     {
       "path": "packs/technology/priors.json",
@@ -1958,12 +2168,12 @@
     },
     {
       "path": "packs/technology/variables.json",
-      "sha256": "a94e1c70de5ab4750d0af7681e3478b30dfa4c5853a9dba1edebd2cfcbe1921d",
-      "size": 458
+      "sha256": "1ede91e06946db541d262f109decb851b071377de58e81f0f901edc4c3be2bb3",
+      "size": 2267
     },
     {
       "path": "pyproject.toml",
-      "sha256": "44dd22dfe379b9bcb9fe4cf9c5f19ffa6f4560bbd9b8e8e8aa6231915fa2cde1",
+      "sha256": "65e45608c7cec32290b98ecdfec3612bbdc4eba45c4663e6a1bc83afad768ad1",
       "size": 1210
     },
     {
@@ -2053,8 +2263,8 @@
     },
     {
       "path": "references/upgrade-completion.md",
-      "sha256": "276c0ba09e6be9abbd7e11ef43d95bac553b0187cc8fd08682e98477c13e9a5e",
-      "size": 4767
+      "sha256": "9e03a14646bb421c6fe34ac69a89382258412981a9058ae2e81f6552f71d984b",
+      "size": 4213
     },
     {
       "path": "schemas/actor-dossier.schema.json",
@@ -2157,24 +2367,29 @@
       "size": 10842
     },
     {
+      "path": "scripts/active_research_feedback.py",
+      "sha256": "79fb9a85866f94ecf8e08dde27decadb5cb0d95af693cf2474631ca3970e92e5",
+      "size": 4893
+    },
+    {
       "path": "scripts/actor_packet.py",
       "sha256": "9e587df594e378a739c5962b640bd2c91af6fb19e260e36ff2e2c7ba571e412a",
       "size": 6942
     },
     {
       "path": "scripts/aleph/__init__.py",
-      "sha256": "f712a21fef2dee2e7a7409e9f40f8e300963eddd8bad9fed1949baf8c947c1a5",
+      "sha256": "7e8fe1c53d70d5fce00062427b0af4458bade81cab9cd7c0a103fb534b9e7b02",
       "size": 1207
     },
     {
       "path": "scripts/aleph/adapters_registry.py",
-      "sha256": "04f81c67e141987242b1c2f45d947b521fdd785597ceddd87a9ea7f08560b4b9",
-      "size": 14041
+      "sha256": "400d98e67ac2379b3b7e6436b4b4e19cfeeb738070f814ff1fd813183bba06aa",
+      "size": 14448
     },
     {
       "path": "scripts/aleph/auto_causal.py",
-      "sha256": "66b9e80cb12febb0173dd831835ab1c6f0142b44977895194f1dea22468e52eb",
-      "size": 81488
+      "sha256": "a8a9513258e3d98cd36f1b5e3dd576f8cb05ffc4d13c9732a357cdd6820f204d",
+      "size": 93317
     },
     {
       "path": "scripts/aleph/calibration_lineage.py",
@@ -2218,8 +2433,8 @@
     },
     {
       "path": "scripts/aleph/import_ledger.py",
-      "sha256": "f1d72b927910ae71c3f9e0314959f3af33c2ef0cc2700babb7c6c84c17925895",
-      "size": 35740
+      "sha256": "4d447a6d2d23dd604f9cd5daad34ec0f106c043a9b933912722b0b19df05af1b",
+      "size": 35814
     },
     {
       "path": "scripts/aleph/installer.py",
@@ -2277,6 +2492,11 @@
       "size": 54067
     },
     {
+      "path": "scripts/aleph/research_feedback.py",
+      "sha256": "0138cffd995cddfb83f872991d198533dcd866faed9c4d3e958eca93d366b9bb",
+      "size": 11849
+    },
+    {
       "path": "scripts/aleph/rng.py",
       "sha256": "44852bb7611664a6e25fd05e9ba80fcb313e40642187e060e2ca5746af57e2fc",
       "size": 2821
@@ -2303,8 +2523,8 @@
     },
     {
       "path": "scripts/auto_causal_inducer.py",
-      "sha256": "6b1ba7d52de47f1b87753bf9d9a3344b07f4f6409f2591fde0e368c15d34d80d",
-      "size": 5225
+      "sha256": "8486fc5de98f0e5ad72ce709261691390ede8584de0cfdf54005443953682088",
+      "size": 5664
     },
     {
       "path": "scripts/build_release_assets.py",
@@ -2403,8 +2623,8 @@
     },
     {
       "path": "scripts/research_gateway.py",
-      "sha256": "9138108d9b1864fcf7bba67ee8b9826891df04c21556c7328d9218de67db244c",
-      "size": 78257
+      "sha256": "23072e08929f5b52cb47fd9e04de4c85798b508efa0b7cadda55d61ed7bdfd34",
+      "size": 78544
     },
     {
       "path": "scripts/run_hindcast.py",
@@ -2418,8 +2638,8 @@
     },
     {
       "path": "scripts/run_pipeline.py",
-      "sha256": "363a6d89fbe12178c751e70c932970d5128f139b02ed028d46f9ceff12d3edef",
-      "size": 42822
+      "sha256": "6e21df741b9d55f3410ab4836701cf69ab6efa7e839f4f69d9606346b419b9f3",
+      "size": 59027
     },
     {
       "path": "scripts/run_sensitivity.py",
@@ -2663,8 +2883,8 @@
     },
     {
       "path": "tests/test_adapters_v201.py",
-      "sha256": "da96c036133bfc08ef169db439c676e1c76d780ca33fa83b38d8e314ffe97344",
-      "size": 9241
+      "sha256": "b995e61b63ab600f12adf0c6031c2bf53403a612f804c32749dc2d8d128c5da2",
+      "size": 9446
     },
     {
       "path": "tests/test_atomic_io.py",
@@ -2713,8 +2933,8 @@
     },
     {
       "path": "tests/test_component_packaging.py",
-      "sha256": "ebb1ee4d60df7b11e06673321919cff56dd30aba7e1c037ba8c90e02a999ee65",
-      "size": 15098
+      "sha256": "cc3b89aba3c1ca186b794539c7b16c548c1a66916ba2b4c39a3275e1c22f5e90",
+      "size": 15099
     },
     {
       "path": "tests/test_component_provenance.py",
@@ -2958,8 +3178,13 @@
     },
     {
       "path": "tests/test_v2110_upgrade_regressions.py",
-      "sha256": "a91fe0efd344f846bc261949ee1300aad03b163caa7e4acfc85e0b24be0a30b1",
+      "sha256": "3976f70e3fa0096728396f7510cf9cd264036e51f76b7129c2a4d5d007cda44b",
       "size": 30998
+    },
+    {
+      "path": "tests/test_v2120_upgrade_regressions.py",
+      "sha256": "cf7a062f92062ac62b26cec928e42a1cb180fc74009834e5e3bbf780e15eee20",
+      "size": 20665
     },
     {
       "path": "tests/test_v270_eval_regressions.py",
@@ -3018,7 +3243,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "3ab0cfb2c2fc2181c8147be3ec56619c3f2d8abdf9984a88998e9a57d6f08915",
+      "sha256": "45fd85ab7f3948704442e9fd8bf05e6ad33b63371b3563fa1f461a00fd34441f",
       "size": 292920
     }
   ]

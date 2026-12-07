@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.12.0 - 2026-12-07
+
+### Added
+
+- **Upstream-attested D Research `3.10.0` runtime bundle (`upstream_release`, `254` locked files)**: Pins signed, SLSA-attested D Research `v3.10.0` in `component-lock.json` (`--require-upstream`), adding file-locked multi-agent ledger `append`/`merge`/`import-payload`/`causal-export`, `ledger_shard` subagent handoff, zero-key `github`/`arxiv`/`semantic-scholar`/`europepmc` + `tavily`/`serper` `--federated-profile`, EN↔VI canonical quantity grounding, general metric-context reconciliation, `gemini`/`ollama` embeddings, and `antigravity`/`gemini-task` host docs.
+- **Upgraded Causal Induction (`scripts/aleph/auto_causal.py`, `scripts/auto_causal_inducer.py`)**: Added structured `notes` (`causal_src=` / `causal_mechanism=` / `causal: A -> B [...]`) and sibling `causal-claims.json` ingestion, `_split_causal_chain()` for multi-clause causal chains (`A -> B -> C`), natural Vietnamese `\bqua\b` mechanism extraction, EN/VI Domain Pack ontology mapping (`--pack`), multi-lag cross-correlation (`--max-lag`), and first-order partial correlation confounder pruning on wide time-series CSVs.
+- **Sensitivity × Uncertainty Active Research Feedback Loop (`scripts/aleph/research_feedback.py`, `scripts/active_research_feedback.py`, `scripts/run_pipeline.py`)**: Ranks uncertain edges/nodes by `information_value = sensitivity_swing * (1.0 - confidence) * grounding_gap_multiplier`, emits `aleph.research-feedback/v1` JSON with EN/VI follow-up search queries and targeted `evidence_ledger.py append` commands, integrates via `run_pipeline.py --emit-research-feedback`, and hydrates draft `--ledger` workspaces (`_hydrate_ledger_workspace_after_apply`, non-rejected `admit`+`incomplete` retention, `evidence:` ID normalization, `_sync_branch_ledger_from_run`).
+- **Domain Packs Promotion & Bilingual Ontologies (`packs/*`)**: Added bilingual `aliases_en`/`aliases_vi` ontologies across all 7 domain packs; promoted `packs/climate` to `calibrated` with `30` OOS monthly NOAA/NASA hindcasts beating persistence baseline MAE (`0.0804 < 0.0893`); promoted `technology`, `policy`, `geopolitics`, `healthcare`, and `history` to `validated` with real retrospective public datasets.
+- **Host Adapters & Gateway Secret Sync (`scripts/aleph/adapters_registry.py`, `scripts/research_gateway.py`)**: Added `antigravity` (native) and `gemini-task` (external) adapters and whitelisted `TAVILY_API_KEY`, `SERPER_API_KEY`, `GITHUB_TOKEN`, and `GEMINI_API_KEY` across gateway routes.
+
+See [release notes](.github/release-notes/v2.12.0.md) for compatibility, upgrade instructions, and verification details.
+
 ## 2.11.0 - 2026-11-26
 
 ### Added

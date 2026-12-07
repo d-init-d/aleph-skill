@@ -10,6 +10,13 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
@@ -21,6 +28,79 @@
       "bounds": [
         0,
         10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "technology:solar_pv_module_price",
+      "name": "Solar PV Module Price",
+      "aliases_en": [
+        "solar pv module price",
+        "solar module cost",
+        "photovoltaic cost"
+      ],
+      "aliases_vi": [
+        "giá tấm pin mặt trời",
+        "chi phí điện mặt trời",
+        "giá module pv"
+      ],
+      "unit": "USD",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 0.25,
+      "bounds": [
+        0.01,
+        10
+      ]
+    },
+    {
+      "id": "technology:compute_cost_index",
+      "name": "Compute Cost Index",
+      "aliases_en": [
+        "inference cost",
+        "compute cost",
+        "training compute price"
+      ],
+      "aliases_vi": [
+        "chi phí tính toán",
+        "chi phí suy luận ai",
+        "giá hạ tầng compute"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 1.0,
+      "bounds": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "technology:datacenter_power_demand",
+      "name": "Datacenter Power Demand",
+      "aliases_en": [
+        "datacenter power demand",
+        "grid power load",
+        "ai electricity demand"
+      ],
+      "aliases_vi": [
+        "nhu cầu điện trung tâm dữ liệu",
+        "phụ tải điện datacenter",
+        "tiêu thụ điện ai"
+      ],
+      "unit": "MW",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 50.0,
+      "bounds": [
+        0,
+        500
       ]
     }
   ]

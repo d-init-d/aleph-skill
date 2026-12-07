@@ -31,6 +31,17 @@ def run_cli() -> int:
     p_propose.add_argument("--ledger", help="Path to evidence CSV ledger")
     p_propose.add_argument("--evidence", help="Path to evidence JSON artifact")
     p_propose.add_argument("--proposal-id", help="Explicit proposal ID")
+    p_propose.add_argument(
+        "--pack",
+        default=None,
+        help="Optional Domain Pack ontology ('auto' or specific pack id e.g. 'economics', 'climate')",
+    )
+    p_propose.add_argument(
+        "--max-lag",
+        type=int,
+        default=3,
+        help="Maximum time-series delta lag ticks to scan (default: 3)",
+    )
     p_propose.add_argument("--out", required=True, help="Output path for causal-proposal.json")
 
     # Subcommand: review-model (alias: review)
@@ -63,7 +74,12 @@ def run_cli() -> int:
         if not src:
             print("Error: Either --ledger or --evidence must be provided", file=sys.stderr)
             return EXIT_USAGE
-        proposal = propose_model(src, proposal_id=args.proposal_id)
+        proposal = propose_model(
+            src,
+            proposal_id=args.proposal_id,
+            pack=args.pack,
+            max_lag=args.max_lag,
+        )
         write_json_atomic(Path(args.out), proposal)
         print(f"Proposal written to {args.out} (candidates: {len(proposal['candidate_edges'])} edges, gaps: {len(proposal['gaps'])})")
         return EXIT_OK

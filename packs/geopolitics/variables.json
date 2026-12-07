@@ -10,10 +10,90 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
       "id": "geopolitics:var_exog",
+      "unit": "index",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 1.0,
+      "bounds": [
+        0,
+        10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "geopolitics:chokepoint_transit_volume",
+      "name": "Maritime Chokepoint Transit Volume",
+      "aliases_en": [
+        "suez transit volume",
+        "chokepoint transit",
+        "maritime cargo throughput"
+      ],
+      "aliases_vi": [
+        "lưu lượng qua kênh đào suez",
+        "lưu lượng hàng hải qua eo biển",
+        "thông lượng vận tải biển"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 100.0,
+      "bounds": [
+        0,
+        200
+      ]
+    },
+    {
+      "id": "geopolitics:maritime_freight_cost",
+      "name": "Maritime Container Freight Rate",
+      "aliases_en": [
+        "container freight rate",
+        "shipping cost",
+        "cape rerouting cost"
+      ],
+      "aliases_vi": [
+        "giá cước vận tải biển",
+        "chi phí vận chuyển container",
+        "cước tàu biển"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 100.0,
+      "bounds": [
+        0,
+        1000
+      ]
+    },
+    {
+      "id": "geopolitics:sanctions_intensity",
+      "name": "Sanctions & Trade Restriction Intensity",
+      "aliases_en": [
+        "sanctions intensity",
+        "export controls",
+        "tariff escalation"
+      ],
+      "aliases_vi": [
+        "cường độ trừng phạt",
+        "kiểm soát xuất khẩu",
+        "leo thang thuế quan"
+      ],
       "unit": "index",
       "role": "exogenous",
       "datatype": "continuous",

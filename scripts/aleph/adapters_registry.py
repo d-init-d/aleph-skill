@@ -26,9 +26,10 @@ NATIVE_TARGETS = [
     "cline",
     "roo-code",
     "jetbrains",
+    "antigravity",
 ]
 GENERATED_TARGETS = ["continue"]
-EXTERNAL_TARGETS = ["grok-build", "aider", "generic-cli"]
+EXTERNAL_TARGETS = ["grok-build", "aider", "generic-cli", "gemini-task"]
 ALL_TARGETS = NATIVE_TARGETS + GENERATED_TARGETS + EXTERNAL_TARGETS
 PORTABLE_CORE_PATH = ".aleph/core/aleph-skill"
 RETIRED_GENERATED_FILES = (
@@ -53,10 +54,12 @@ TARGET_SPECS: dict[str, dict[str, Any]] = {
     "cline": {"kind": "native", "install_kind": "skill_directory", "user_path": "~/.cline/skills/aleph-skill", "project_path": ".cline/skills/aleph-skill"},
     "roo-code": {"kind": "native", "install_kind": "skill_directory", "user_path": "~/.roo/skills/aleph-skill", "project_path": ".roo/skills/aleph-skill"},
     "jetbrains": {"kind": "native", "install_kind": "skill_directory", "project_path": ".agents/skills/aleph-skill"},
+    "antigravity": {"kind": "native", "install_kind": "skill_directory", "user_path": "~/.gemini/config/skills/aleph-skill", "project_path": ".agent/skills/aleph-skill"},
     "continue": {"kind": "generated", "install_kind": "instruction_file", "project_path": ".continue/rules/aleph.md", "source_path": "adapters/generated/continue.md", "format": "continue-rule"},
     "grok-build": {"kind": "external", "install_kind": "external_profile", "project_path": ".aleph/profiles/grok-build.json", "source_path": "adapters/external/grok-build.json", "executable": "grok"},
     "aider": {"kind": "external", "install_kind": "external_profile", "project_path": ".aleph/profiles/aider.json", "source_path": "adapters/external/aider.json", "executable": "aider"},
     "generic-cli": {"kind": "external", "install_kind": "external_profile", "project_path": ".aleph/profiles/generic-cli.json", "source_path": "adapters/external/generic-cli.json", "executable": None},
+    "gemini-task": {"kind": "external", "install_kind": "external_profile", "project_path": ".aleph/profiles/gemini-task.json", "source_path": "adapters/external/gemini-task.json", "executable": None},
 }
 
 

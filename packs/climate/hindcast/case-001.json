@@ -1,63 +1,129 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:climate:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "8c18b941538cce4d2c0827edde28e0a0aec648d483962d4e40958ca85e0081dc",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:climate:case-001",
+  "cutoff": "2023-06-28",
+  "evidence_snapshot_hash": "55d8cca96612e8b99fde09fb7dfb2f7f1584a2661e163a1a6a356210350b240f",
+  "outcome_dataset": {
+    "source": "NASA GISTEMP v4 / NOAA GML / NOAA CPC retrospective_public_sample",
+    "sha256": "241b789ad059b97d7cc171729a6a00eda24f85d2a1eaa11cbb56211fe7655eaf",
+    "observed_at": "2023-07-28"
+  },
   "model": {
     "nodes": [
       {
-        "id": "climate:source",
+        "id": "climate:temp_prev_level",
         "role": "exogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 1,
+        "unit": "degC",
+        "baseline": 1.08,
         "bounds": [
-          0,
-          10
+          -2,
+          6
         ]
       },
       {
-        "id": "climate:outcome",
+        "id": "climate:oni_forcing",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": 0.46,
+        "bounds": [
+          -4,
+          4
+        ]
+      },
+      {
+        "id": "climate:radiative_eq_gap",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": 0.0778,
+        "bounds": [
+          -4,
+          4
+        ]
+      },
+      {
+        "id": "climate:global_temp_anomaly",
         "role": "endogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 0,
+        "unit": "degC",
+        "baseline": 0.0,
         "bounds": [
-          -10,
-          10
+          -2,
+          6
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:climate:hindcast",
-        "from": "climate:source",
-        "to": "climate:outcome",
+        "id": "edge:climate:temp_persistence_base",
+        "from": "climate:temp_prev_level",
+        "to": "climate:global_temp_anomaly",
         "sign": 1,
-        "base_strength": 0.5,
+        "base_strength": 1.0,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:climate:enso_pass_through",
+        "from": "climate:oni_forcing",
+        "to": "climate:global_temp_anomaly",
+        "sign": 1,
+        "base_strength": 0.045,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:climate:co2_mean_reversion",
+        "from": "climate:radiative_eq_gap",
+        "to": "climate:global_temp_anomaly",
+        "sign": 1,
+        "base_strength": 0.35,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "climate-hindcast",
+    "seed": "climate-case-001",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "climate:outcome": 0.45
+    "climate:global_temp_anomaly": 1.19
   },
   "baselines": {
-    "climate:outcome": 0
+    "climate:global_temp_anomaly": 1.08
   },
   "evidence": [
     {
-      "id": "evidence:climate:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:climate:mlo-co2-2023-06",
+      "available_at": "2023-06-28",
+      "series": "co2_mm_mlo",
+      "value": 423.68,
+      "unit": "ppm"
+    },
+    {
+      "id": "evidence:climate:gistemp-2023-06",
+      "available_at": "2023-06-28",
+      "series": "gistemp_v4",
+      "value": 1.08,
+      "unit": "degC"
+    },
+    {
+      "id": "evidence:climate:oni-2023-05",
+      "available_at": "2023-06-28",
+      "series": "noaa_oni",
+      "value": 0.46,
+      "unit": "degC"
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: NASA GISTEMP v4 / NOAA MLO CO2 / NOAA ONI (2023-2025)",
+  "model_hash": "73e73b807fa6ea884fbb0ed5751fff08fa15c9b0e01025580be05fd01873c071"
 }

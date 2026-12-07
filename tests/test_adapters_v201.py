@@ -72,10 +72,16 @@ EXPECTED_TARGETS: dict[str, tuple[str, str | None, str]] = {
     "cline": ("native", "~/.cline/skills/aleph-skill", ".cline/skills/aleph-skill"),
     "roo-code": ("native", "~/.roo/skills/aleph-skill", ".roo/skills/aleph-skill"),
     "jetbrains": ("native", None, ".agents/skills/aleph-skill"),
+    "antigravity": (
+        "native",
+        "~/.gemini/config/skills/aleph-skill",
+        ".agent/skills/aleph-skill",
+    ),
     "continue": ("generated", None, ".continue/rules/aleph.md"),
     "grok-build": ("external", None, ".aleph/profiles/grok-build.json"),
     "aider": ("external", None, ".aleph/profiles/aider.json"),
     "generic-cli": ("external", None, ".aleph/profiles/generic-cli.json"),
+    "gemini-task": ("external", None, ".aleph/profiles/gemini-task.json"),
 }
 
 

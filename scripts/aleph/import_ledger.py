@@ -855,6 +855,7 @@ def import_d_research_ledger(
                     f"reporting_disposition={clean.get('reporting_disposition', '')}",
                 ]
             )
+        raw_method = clean.get("access_method", "") or "http_get"
         evidence_rows.append(
             {
                 "evidence_id": claim_id if claim_id.startswith("evidence:") else f"evidence:{claim_id}",
@@ -862,10 +863,10 @@ def import_d_research_ledger(
                 "source": source_url,
                 "source_type": source_type,
                 "source_tier": clean.get("source_tier") or _source_tier(source_type),
-                "date": clean.get("date_published") or clean.get("date", ""),
-                "retrieved_at": clean.get("date_accessed") or clean.get("retrieved_at", ""),
-                "access_method": clean.get("access_method", ""),
-                "retrieval_status": clean.get("retrieval_status") or _retrieval_status(clean.get("access_method", "")),
+                "date": clean.get("date_published") or clean.get("date") or clean.get("date_accessed") or "unknown",
+                "retrieved_at": clean.get("date_accessed") or clean.get("retrieved_at") or "unknown",
+                "access_method": raw_method,
+                "retrieval_status": clean.get("retrieval_status") or _retrieval_status(raw_method),
                 "quote_or_value": quote,
                 # This is evidence confidence, never event/branch probability.
                 "confidence": numeric_confidence or EVIDENCE_CONFIDENCE[confidence_label],

@@ -1,63 +1,92 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:policy:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "b654b49fb7dfbfa713ac8a5470dd5549ff9253438c04d2bc67b011cd4e5fb268",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:policy:eu-ets-2025",
+  "cutoff": "2024-12-31",
+  "evidence_snapshot_hash": "da860c734c1d811164c78ddb142d7f5959d33290a463e7e22f918adbcd7816ca",
+  "outcome_dataset": {
+    "source": "EU ETS Primary Auction Average Carbon Price (EUR/tonne)",
+    "sha256": "6ca1229438bd392556544b677ba5fe7f891556eee81399cadfb73753109a0c04",
+    "observed_at": "2025-12-31"
+  },
   "model": {
     "nodes": [
       {
-        "id": "policy:source",
+        "id": "policy:prev_level",
         "role": "exogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 1,
+        "unit": "USD",
+        "baseline": 64.75,
         "bounds": [
           0,
-          10
+          1000
         ]
       },
       {
-        "id": "policy:outcome",
+        "id": "policy:msr_intake_rebound",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "USD",
+        "baseline": 15.0,
+        "bounds": [
+          0,
+          1000
+        ]
+      },
+      {
+        "id": "policy:carbon_price_ets",
         "role": "endogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 0,
+        "unit": "USD",
+        "baseline": 0.0,
         "bounds": [
-          -10,
-          10
+          0,
+          500
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:policy:hindcast",
-        "from": "policy:source",
-        "to": "policy:outcome",
+        "id": "edge:policy:persistence_base",
+        "from": "policy:prev_level",
+        "to": "policy:carbon_price_ets",
         "sign": 1,
-        "base_strength": 0.5,
+        "base_strength": 1.0,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:policy:empirical",
+        "from": "policy:msr_intake_rebound",
+        "to": "policy:carbon_price_ets",
+        "sign": 1,
+        "base_strength": 0.55,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "policy-hindcast",
+    "seed": "policy-validated",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "policy:outcome": 0.45
+    "policy:carbon_price_ets": 73.43
   },
   "baselines": {
-    "policy:outcome": 0
+    "policy:carbon_price_ets": 64.75
   },
   "evidence": [
     {
-      "id": "evidence:policy:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:policy:eu-ets-2024",
+      "available_at": "2024-12-20",
+      "value": 64.75
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: EU ETS Primary Auction Average Carbon Price (EUR/tonne)",
+  "model_hash": "46ff02c878c9a933b0b1d6530707fa1f2203e616b927814b87319bcaae184e61"
 }

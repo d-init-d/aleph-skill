@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0.0",
-  "package_version": "2.11.0",
+  "package_version": "2.12.0",
   "adapters": {
     "codex": {
       "kind": "native",
@@ -145,6 +145,18 @@
       "capability_tier_cap": "unknown-until-probed",
       "receipt_assurance": "cryptographic-only-when-hmac-verified"
     },
+    "antigravity": {
+      "kind": "native",
+      "install_kind": "skill_directory",
+      "user_path": "~/.gemini/config/skills/aleph-skill",
+      "project_path": ".agent/skills/aleph-skill",
+      "name": "antigravity",
+      "capability_detection": "runtime-probe-required",
+      "d_research_discovery": "bundled-component-gateway",
+      "self_elevate_forbidden": true,
+      "capability_tier_cap": "unknown-until-probed",
+      "receipt_assurance": "cryptographic-only-when-hmac-verified"
+    },
     "continue": {
       "kind": "generated",
       "install_kind": "instruction_file",
@@ -195,6 +207,20 @@
       "executable": null,
       "core_path": ".aleph/core/aleph-skill",
       "name": "generic-cli",
+      "capability_detection": "runtime-probe-required",
+      "d_research_discovery": "bundled-component-gateway",
+      "self_elevate_forbidden": true,
+      "capability_tier_cap": "unknown-until-probed",
+      "receipt_assurance": "cryptographic-only-when-hmac-verified"
+    },
+    "gemini-task": {
+      "kind": "external",
+      "install_kind": "external_profile",
+      "project_path": ".aleph/profiles/gemini-task.json",
+      "source_path": "adapters/external/gemini-task.json",
+      "executable": null,
+      "core_path": ".aleph/core/aleph-skill",
+      "name": "gemini-task",
       "capability_detection": "runtime-probe-required",
       "d_research_discovery": "bundled-component-gateway",
       "self_elevate_forbidden": true,

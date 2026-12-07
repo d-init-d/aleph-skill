@@ -10,6 +10,13 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
@@ -21,6 +28,79 @@
       "bounds": [
         0,
         10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "healthcare:flu_vaccination_coverage",
+      "name": "Seasonal Influenza Vaccination Coverage",
+      "aliases_en": [
+        "vaccination coverage",
+        "flu immunization rate",
+        "vaccine uptake"
+      ],
+      "aliases_vi": [
+        "tỷ lệ tiêm chủng cúm",
+        "độ phủ vắc xin",
+        "tỷ lệ tiêm vắc xin"
+      ],
+      "unit": "%",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 46.9,
+      "bounds": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "healthcare:flu_hospitalization_rate",
+      "name": "Influenza Hospitalization Burden",
+      "aliases_en": [
+        "flu hospitalization rate",
+        "hospital admissions",
+        "respiratory hospitalizations"
+      ],
+      "aliases_vi": [
+        "tỷ lệ nhập viện do cúm",
+        "gánh nặng nhập viện",
+        "ca nhập viện hô hấp"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 8.9,
+      "bounds": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "healthcare:icu_bed_occupancy",
+      "name": "ICU Bed Occupancy",
+      "aliases_en": [
+        "icu occupancy",
+        "hospital capacity utilization",
+        "icu bed load"
+      ],
+      "aliases_vi": [
+        "công suất giường hồi sức",
+        "tỷ lệ lấp đầy icu",
+        "quá tải bệnh viện"
+      ],
+      "unit": "%",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 65.0,
+      "bounds": [
+        0,
+        100
       ]
     }
   ]

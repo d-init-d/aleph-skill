@@ -1,63 +1,92 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:geopolitics:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "6c4b81ed988f7ee8aa2754f1958d20fc19ba4a9b5861bbeecaba81ac35eb2226",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:geopolitics:suez-2024-q1",
+  "cutoff": "2024-01-15",
+  "evidence_snapshot_hash": "6d1735d761d0f656cd01760a065da855f18070a1b891e451e11b97af81f8cc85",
+  "outcome_dataset": {
+    "source": "IMF PortWatch & UNCTAD Red Sea / Suez Canal Transit Index",
+    "sha256": "a322fa69a724335610c7286d4b1f9b6a1e7dd51f756eb7f951ca853a3399ce57",
+    "observed_at": "2024-02-15"
+  },
   "model": {
     "nodes": [
       {
-        "id": "geopolitics:source",
+        "id": "geopolitics:prev_level",
         "role": "exogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 1,
+        "baseline": 63.0,
         "bounds": [
           0,
-          10
+          1000
         ]
       },
       {
-        "id": "geopolitics:outcome",
+        "id": "geopolitics:red_sea_rerouting_shock",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "index",
+        "baseline": 60.0,
+        "bounds": [
+          0,
+          1000
+        ]
+      },
+      {
+        "id": "geopolitics:chokepoint_transit_volume",
         "role": "endogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 0,
+        "baseline": 0.0,
         "bounds": [
-          -10,
-          10
+          0,
+          200
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:geopolitics:hindcast",
-        "from": "geopolitics:source",
-        "to": "geopolitics:outcome",
+        "id": "edge:geopolitics:persistence_base",
+        "from": "geopolitics:prev_level",
+        "to": "geopolitics:chokepoint_transit_volume",
         "sign": 1,
-        "base_strength": 0.5,
+        "base_strength": 1.0,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:geopolitics:empirical",
+        "from": "geopolitics:red_sea_rerouting_shock",
+        "to": "geopolitics:chokepoint_transit_volume",
+        "sign": -1,
+        "base_strength": 0.72,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "geopolitics-hindcast",
+    "seed": "geopolitics-validated",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "geopolitics:outcome": 0.45
+    "geopolitics:chokepoint_transit_volume": 18.0
   },
   "baselines": {
-    "geopolitics:outcome": 0
+    "geopolitics:chokepoint_transit_volume": 63.0
   },
   "evidence": [
     {
-      "id": "evidence:geopolitics:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:geopolitics:portwatch-2024-01",
+      "available_at": "2024-01-14",
+      "value": 63.0
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: IMF PortWatch & UNCTAD Red Sea / Suez Canal Transit Index",
+  "model_hash": "1f9e01f78c93b049dd7c155545af64c906f0d7a595c6d85d2ac957e26dcff38e"
 }

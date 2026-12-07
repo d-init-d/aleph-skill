@@ -1,17 +1,17 @@
 {
   "name": "policy",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "validated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/policy",
-  "calibration_cases": 0,
+  "calibration_cases": 1,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "0cbaa67ab95650eab230525620668c42816458ad8fd91bbb3e2016ed60485604",
+      "path": "data/eu_ets_carbon_price_2020_2025.json",
+      "sha256": "6ca1229438bd392556544b677ba5fe7f891556eee81399cadfb73753109a0c04",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
   "description": "authority, veto, quorum, implementation lag, compliance"

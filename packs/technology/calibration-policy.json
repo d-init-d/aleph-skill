@@ -1,9 +1,9 @@
 {
-  "policy_id": "cal:technology:v1",
+  "policy_id": "cal:technology:v2",
   "precommitted": true,
   "commitment_version": "aleph-hindcast-commitment-v3",
   "case_commitments": {
-    "hindcast:technology:synthetic-001": "1e5ed6402dbad141a8d63d0010ee46c4a2747c124a8254ec94fe44e6268c3f39"
+    "hindcast:technology:owid-pv-2024": "fc02c3cd7032e889ea9de72c236935d8bd783aa60aa7e11eb571a5c18d81cf69"
   },
   "min_oos_cases": 30,
   "metrics": [

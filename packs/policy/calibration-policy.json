@@ -1,9 +1,9 @@
 {
-  "policy_id": "cal:policy:v1",
+  "policy_id": "cal:policy:v2",
   "precommitted": true,
   "commitment_version": "aleph-hindcast-commitment-v3",
   "case_commitments": {
-    "hindcast:policy:synthetic-001": "b18e3e79f0b548e3ce4713fff32ae03417dc4076d9f7f91946b1a4ca649ed922"
+    "hindcast:policy:eu-ets-2025": "eb9a69900e0e401465d32a60042f4ec893bc204135330f09562229897fb34c26"
   },
   "min_oos_cases": 30,
   "metrics": [

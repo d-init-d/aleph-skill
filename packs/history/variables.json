@@ -10,6 +10,13 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
@@ -21,6 +28,79 @@
       "bounds": [
         0,
         10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "history:food_price_index",
+      "name": "Global Food Price Index",
+      "aliases_en": [
+        "fao food price index",
+        "grain price index",
+        "staple food price"
+      ],
+      "aliases_vi": [
+        "chỉ số giá lương thực",
+        "giá ngũ cốc toàn cầu",
+        "giá lương thực thiết yếu"
+      ],
+      "unit": "index",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 124.5,
+      "bounds": [
+        40,
+        250
+      ]
+    },
+    {
+      "id": "history:institutional_legitimacy",
+      "name": "Institutional Legitimacy Index",
+      "aliases_en": [
+        "institutional legitimacy",
+        "state legitimacy",
+        "public trust in institutions"
+      ],
+      "aliases_vi": [
+        "tính chính danh thể chế",
+        "niềm tin thể chế",
+        "uy tín bộ máy nhà nước"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 50.0,
+      "bounds": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "history:elite_cohesion",
+      "name": "Elite Cohesion Index",
+      "aliases_en": [
+        "elite cohesion",
+        "leadership unity",
+        "factional alignment"
+      ],
+      "aliases_vi": [
+        "sự gắn kết giới tinh hoa",
+        "đoàn kết nội bộ",
+        "liên kết tầng lớp lãnh đạo"
+      ],
+      "unit": "index",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 60.0,
+      "bounds": [
+        0,
+        100
       ]
     }
   ]

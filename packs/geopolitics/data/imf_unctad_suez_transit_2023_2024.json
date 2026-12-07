@@ -1,0 +1,21 @@
+{
+  "source": "IMF PortWatch & UNCTAD Red Sea / Suez Canal Transit Index",
+  "series": [
+    {
+      "period": "2023-Q4",
+      "suez_transit_idx": 100.0
+    },
+    {
+      "period": "2024-01",
+      "suez_transit_idx": 63.0
+    },
+    {
+      "period": "2024-02",
+      "suez_transit_idx": 18.0
+    },
+    {
+      "period": "2024-Q3",
+      "suez_transit_idx": 30.0
+    }
+  ]
+}

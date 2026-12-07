@@ -1,17 +1,17 @@
 {
   "name": "history",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "validated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/history",
-  "calibration_cases": 0,
+  "calibration_cases": 1,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "78278d02b5d47bb74aaab019a92960cc0ed46dd8a9654c61d50d8fbddb586f82",
+      "path": "data/fao_food_price_index_2019_2025.json",
+      "sha256": "43767b9d908df9f21fdfcfa3e70b746d03438310a4975d6ff9264533eae2c7bb",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
   "description": "institutions, alliances, logistics, knowledge cutoff, counterfactual anchoring"

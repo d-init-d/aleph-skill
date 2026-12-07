@@ -1,0 +1,25 @@
+{
+  "source": "Our World in Data / IRENA Historical Solar PV Module Price (USD/W)",
+  "series": [
+    {
+      "year": 2015,
+      "pv_price_usd_w": 0.69
+    },
+    {
+      "year": 2018,
+      "pv_price_usd_w": 0.4
+    },
+    {
+      "year": 2020,
+      "pv_price_usd_w": 0.32
+    },
+    {
+      "year": 2022,
+      "pv_price_usd_w": 0.3
+    },
+    {
+      "year": 2024,
+      "pv_price_usd_w": 0.14
+    }
+  ]
+}

@@ -348,8 +348,12 @@ ROUTE_SECRET_ENV_KEYS = frozenset(
         "BRAVE_API_KEY",
         "COHERE_API_KEY",
         "DEEPL_API_KEY",
+        "GEMINI_API_KEY",
+        "GITHUB_TOKEN",
         "GOOGLE_CSE_KEY",
         "GOOGLE_TRANSLATE_API_KEY",
+        "SERPER_API_KEY",
+        "TAVILY_API_KEY",
     }
 )
 ROLEPLAY_ENV_DENY_PREFIXES = (
@@ -415,7 +419,15 @@ COMMAND_ROUTES: dict[str, dict[str, Any]] = {
         "scripts/web_search.mjs",
         kind="node",
         network=True,
-        env_allow=("BRAVE_API_KEY", "GOOGLE_CSE_KEY", "GOOGLE_CSE_ID", "SEARXNG_INSTANCE"),
+        env_allow=(
+            "BRAVE_API_KEY",
+            "GITHUB_TOKEN",
+            "GOOGLE_CSE_KEY",
+            "GOOGLE_CSE_ID",
+            "SEARXNG_INSTANCE",
+            "SERPER_API_KEY",
+            "TAVILY_API_KEY",
+        ),
     ),
     "research:evidence-ledger": _route("scripts/evidence_ledger.py", hmac=True),
     # ``run`` is the pre-2.1 alias; it remains an evidence-ledger route, not a
@@ -454,7 +466,7 @@ COMMAND_ROUTES: dict[str, dict[str, Any]] = {
     ),
     "research:graph": _route("scripts/citation_graph.py", network=True),
     "research:embed": _route(
-        "scripts/embed_corpus.py", network=True, env_allow=("COHERE_API_KEY",)
+        "scripts/embed_corpus.py", network=True, env_allow=("COHERE_API_KEY", "GEMINI_API_KEY")
     ),
     "research:eval-harness": _route("scripts/eval_harness.py"),
     "research:extract": _route("scripts/multi_extract.py"),
@@ -628,7 +640,7 @@ def _reconcile_component_acceptance(
     # Earlier locked identities remain reconciliable so re-locking an older
     # snapshot never loses capability.
     component_version = str(reconciliation.get("component_version") or "")
-    if component_version in {"3.4.0", "3.4.1", "3.4.2", "3.5.0", "3.6.0-rc.1"} or component_version.startswith(("3.4.", "3.5.", "3.6.", "3.7.", "3.8.", "3.9.")):
+    if component_version in {"3.4.0", "3.4.1", "3.4.2", "3.5.0", "3.6.0-rc.1"} or component_version.startswith(("3.4.", "3.5.", "3.6.", "3.7.", "3.8.", "3.9.", "3.10.")):
         # Empirically verified on the locked v3.4.x–v3.9.x snapshots: the only
         # repository-only failure is check_contract's self-test reading the
         # excluded CI workflow file.
@@ -1163,7 +1175,7 @@ def _route_needs_network(route: dict[str, Any], args: list[str]) -> bool:
             backend = str(effective[effective.index("--backend") + 1])
         except (ValueError, IndexError):
             backend = "stub"
-        return backend == "cohere"
+        return backend in {"cohere", "gemini"}
     return True
 
 

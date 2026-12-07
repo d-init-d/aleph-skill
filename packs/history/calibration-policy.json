@@ -1,9 +1,9 @@
 {
-  "policy_id": "cal:history:v1",
+  "policy_id": "cal:history:v2",
   "precommitted": true,
   "commitment_version": "aleph-hindcast-commitment-v3",
   "case_commitments": {
-    "hindcast:history:synthetic-001": "5eff99bebeddcff6ac9462fc18417eff2ce688ffb906522ad51af0ff8e746461"
+    "hindcast:history:fao-ffpi-2025": "959579deeb46a967e89a071c3a0dbddfb3147739c7130883efb88fd37c54df23"
   },
   "min_oos_cases": 30,
   "metrics": [

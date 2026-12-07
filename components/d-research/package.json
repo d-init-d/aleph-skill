@@ -4,8 +4,8 @@
     "projection": "runtime-package-v1",
     "source_package_manifest": {
       "algorithm": "sha256",
-      "file_count": 256,
-      "paths_sha256": "sha256:93856a963cca57f012eb3cfd492a56ba910b6d2d96a675e96544c0d36fdd57e2",
+      "file_count": 261,
+      "paths_sha256": "sha256:a7ce94f8691ff8d3e218b475a308d65599d9f96df7c3ca18936ddd630163de80",
       "schema_version": 1
     }
   },
@@ -83,8 +83,12 @@
     "graph:coauthors": "node scripts/run_python.mjs scripts/citation_graph.py coauthors",
     "graph:expand": "node scripts/run_python.mjs scripts/citation_graph.py expand",
     "graph:references": "node scripts/run_python.mjs scripts/citation_graph.py references",
+    "ledger:append": "node scripts/run_python.mjs scripts/evidence_ledger.py append",
+    "ledger:causal-export": "node scripts/run_python.mjs scripts/evidence_ledger.py causal-export",
     "ledger:contract": "node scripts/run_python.mjs scripts/evidence_ledger.py contract",
+    "ledger:import-payload": "node scripts/run_python.mjs scripts/evidence_ledger.py import-payload",
     "ledger:init": "node scripts/run_python.mjs scripts/evidence_ledger.py init",
+    "ledger:merge": "node scripts/run_python.mjs scripts/evidence_ledger.py merge",
     "ledger:prov-export": "node scripts/run_python.mjs scripts/evidence_ledger.py prov-export",
     "ledger:sign": "node scripts/run_python.mjs scripts/evidence_ledger.py sign",
     "ledger:validate": "node scripts/run_python.mjs scripts/evidence_ledger.py validate",
@@ -105,10 +109,13 @@
     "plan:init": "node scripts/run_python.mjs scripts/research_plan.py init",
     "plan:mark": "node scripts/run_python.mjs scripts/research_plan.py mark",
     "plan:parallelizable": "node scripts/run_python.mjs scripts/research_plan.py parallelizable",
+    "plan:prepare": "node scripts/run_python.mjs scripts/research_plan.py prepare",
     "plan:render": "node scripts/run_python.mjs scripts/research_plan.py render",
     "plan:revoke": "node scripts/run_python.mjs scripts/research_plan.py revoke",
     "plan:set-execution": "node scripts/run_python.mjs scripts/research_plan.py set-execution",
     "plan:status": "node scripts/run_python.mjs scripts/research_plan.py status",
+    "plan:verify-release": "node scripts/run_python.mjs scripts/research_plan.py verify-release",
+    "plan:verify-research": "node scripts/run_python.mjs scripts/research_plan.py verify-research",
     "policy:assess": "node scripts/run_python.mjs scripts/investigation_policy.py assess-source",
     "policy:bind": "node scripts/run_python.mjs scripts/investigation_policy.py bind-authorization",
     "policy:check": "node scripts/run_python.mjs scripts/investigation_policy.py check",
@@ -145,5 +152,5 @@
     "wikidata:sparql": "node scripts/run_python.mjs scripts/wikidata.py sparql"
   },
   "type": "module",
-  "version": "3.9.0"
+  "version": "3.10.0"
 }

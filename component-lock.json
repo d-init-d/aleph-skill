@@ -5,39 +5,39 @@
     "d-research": {
       "uri": "aleph-component://d-research",
       "package_name": "d-research-skill-tools",
-      "version": "3.9.0",
+      "version": "3.10.0",
       "source_repository": "https://github.com/d-init-d/d-research-skill",
-      "source_tag": "v3.9.0",
-      "upstream_tag_object": "7f1f8de3a7f6d0a2617547adb66b230a81015908",
-      "upstream_commit": "76cbbd206543e6f0e9ad775021b386cd3559c68b",
-      "upstream_tree": "0a8a367dc9d062da59419beea2f7871eed5bac8b",
+      "source_tag": "v3.10.0",
+      "upstream_tag_object": "7f9cbf7aec1e2dc7d3e7e74c27c49b51430d7e73",
+      "upstream_commit": "902177305f3aed18773cc5e00284d90450cbc967",
+      "upstream_tree": "693b8112cfbd42160f48cb5d3146654cfcdc2b69",
       "source_archive_format": "git-archive-tar",
-      "source_archive_sha256": "sha256:c58b48939b8d228cf2544473bcbaf08e497b86033b4bfffc3f648c23f4777dcc",
+      "source_archive_sha256": "sha256:bd6aec6d6af369b14050583bea5dec381fb3b8bec6c7373459ce6f589e73ccb7",
       "source_artifacts": {
         "full_profile": {
-          "name": "d-research-3.9.0-full.tar.gz",
-          "sha256": "sha256:f928a1734148c9e91971722d32f9e7371a4ca6d89e31c3da10d4d8dc04f069a2",
-          "manifest_name": "d-research-3.9.0-full.manifest.json",
-          "manifest_sha256": "sha256:872bd74c73194d5dfbe823e76635dd2c3c7a9e56173fd67df9c19e6eb8fc2920",
-          "file_count": 852
+          "name": "d-research-3.10.0-full.tar.gz",
+          "sha256": "sha256:f45047a6d4d8bf1e03e2124eed5ac5616977c778dc9b32f55560a7a518e406a8",
+          "manifest_name": "d-research-3.10.0-full.manifest.json",
+          "manifest_sha256": "sha256:3cf0205fc416ce70a72b5c6a9b830fd4a1dce0181eb92a5d432af22f2b9b7174",
+          "file_count": 861
         },
         "runtime_profile": {
-          "name": "d-research-3.9.0-runtime.tar.gz",
-          "sha256": "sha256:b9cd32ab373f3dcbe839d9f2a3c017767d0b8473804f8345c35f6854778ec9a0",
-          "manifest_name": "d-research-3.9.0-runtime.manifest.json",
-          "manifest_sha256": "sha256:a45110c3d99cc9f7017c47d809e3cacea84b9c2b80bf24361581bb5427376ea4",
-          "file_count": 249,
-          "tree_sha256": "sha256:0628c1fc2b7625bfc4d7851414acb707a9ee6dadf39f18b7f7195ab14279c3a5",
-          "ordered_paths_sha256": "sha256:9d253f0f3647c06a69188411f5e6e494819878f8bd21e2140932665e7037b270"
+          "name": "d-research-3.10.0-runtime.tar.gz",
+          "sha256": "sha256:fa45c8d9da6d34b0cb72b1b41e54122f92fc156dce033f5716d8bc4130d51a8f",
+          "manifest_name": "d-research-3.10.0-runtime.manifest.json",
+          "manifest_sha256": "sha256:1968bebbaee6cfdf0605166bbfb07e1c5fc38b3349e769d7f0154a0d0ed52377",
+          "file_count": 254,
+          "tree_sha256": "sha256:7bdd5941d10d37d4e07171ca51559734d9c8906cd6f51f7eb94caeb779da8329",
+          "ordered_paths_sha256": "sha256:4537af073e020c03cc4674cc3e4cf3be1b8b3aadd6c63eaccf004e3c80eadc2c"
         },
         "workflow_source": {
-          "name": "d-research-skill-v3.9.0.tar.gz",
-          "sha256": "sha256:173d2eca8faa20b735b24b312f8841ec4678777e790a0f0be8ab75cc1274220b"
+          "name": "d-research-skill-v3.10.0.tar.gz",
+          "sha256": "sha256:563035b4612ff903d929a06f084ac30dab0f58be27773231ee87920c12585a80"
         },
         "interop_contract": {
           "path": "templates/interop-contract.json",
-          "source_sha256": "sha256:39f0e9762879b3514828924c6614aac811810c54a5df07d571e2d6bee4b0af09",
-          "normalized_sha256": "sha256:39f0e9762879b3514828924c6614aac811810c54a5df07d571e2d6bee4b0af09"
+          "source_sha256": "sha256:75407cb1116fb17b8c3ace0bee3acffe4e32259349c94a369019696508c0d23a",
+          "normalized_sha256": "sha256:75407cb1116fb17b8c3ace0bee3acffe4e32259349c94a369019696508c0d23a"
         }
       },
       "snapshot_recipe": {
@@ -64,6 +64,9 @@
           "examples/evals/quality/fixtures/hostile/private_redirect.html",
           "examples/evals/quality/fixtures/hostile/safe_oversize.bin.json",
           "examples/evals/quality/fixtures/hostile/secret_in_page.html",
+          "release-evidence/v3.10.0/local-verification.json",
+          "release-evidence/v3.10.0/maintainer-override.json",
+          "release-evidence/v3.10.0/owner-direction.md",
           "release-evidence/v3.2.0/local-verification.json",
           "release-evidence/v3.2.0/maintainer-override.json",
           "release-evidence/v3.2.1/promotion.json",
@@ -644,6 +647,7 @@
           "tests/test_ssrf_production_guards.py",
           "tests/test_synthetic_fixtures.py",
           "tests/test_trust_boundary.py",
+          "tests/test_v3100_upgrade_regressions.py",
           "tests/test_v390_upgrade_regressions.py",
           "tests/test_vertical_slice.py",
           "tests/test_vev_acceptance.py",
@@ -676,13 +680,13 @@
           {
             "path": "package.json",
             "transform": "runtime-package-v1",
-            "source_sha256": "sha256:2b6f5cafedc09df38c9f1d2085184af2ce8d3cc99e0a617d5366f4781ff322dc",
-            "output_sha256": "sha256:fa3bbf73daf7c353ce08f943899aa451437b423fa96c975b9a1945f551082488"
+            "source_sha256": "sha256:749f09e414d90d7c7b288baaa4f3e055582f92b052c6e39abf2ff5df5a77c22c",
+            "output_sha256": "sha256:32cf5b11b427620bf0f1df0f09c8f35a54eff4b46a975e921bc421ad768b7ccb"
           }
         ]
       },
-      "tree_sha256": "sha256:7d4ea745d62770470306fadaada8c5f61191810aaaf9210c4d4e2040fbfc1cff",
-      "file_count": 249,
+      "tree_sha256": "sha256:9a0f600117859415489af3f6f2cc5bac3033b86f1199670d1c154f853865bc08",
+      "file_count": 254,
       "entrypoints": [
         "scripts/api_fetch.mjs",
         "scripts/browser_interaction.mjs",
@@ -715,8 +719,8 @@
         },
         {
           "path": "CHANGELOG.md",
-          "size": 92537,
-          "sha256": "sha256:643f6639d9b56bc2e7fe5a743b5d366247b4f8766e0be04b5fe76928122bcb66"
+          "size": 96405,
+          "sha256": "sha256:47d5616fca902c23c1f0ff92e9b1d2f3377a45da71b6dd296eaf41730ac560ef"
         },
         {
           "path": "CONTRIBUTING.md",
@@ -730,18 +734,23 @@
         },
         {
           "path": "README.md",
-          "size": 64827,
-          "sha256": "sha256:437f2d097be2d83f4ddd2950c01dd229ae5c26507802c8f352620b912c121e3e"
+          "size": 65822,
+          "sha256": "sha256:0e11eea655f6ea809b9f7de330c03fddcf1bac0a269c2a5abbba7d92c0bbdfa2"
         },
         {
           "path": "README.vi.md",
-          "size": 29949,
-          "sha256": "sha256:0df46f941c6b79b6dab32bb4082cb6ca65030274bafe77bee3a0944262e08476"
+          "size": 30749,
+          "sha256": "sha256:1d3c2ff626e68a280e98e6772c6ff76460fa94764353eda0bfd478de2a0faa19"
         },
         {
           "path": "SKILL.md",
-          "size": 18815,
-          "sha256": "sha256:2dab44bb76d2643df41c1e8b7e9091437992fa60b1f28eb3c0edc3329b834ef1"
+          "size": 19079,
+          "sha256": "sha256:344322b7bfd3225642a52fa1e3689310def7909e9bef293cf76bbe9a751400be"
+        },
+        {
+          "path": "adapters/antigravity.md",
+          "size": 1002,
+          "sha256": "sha256:0f6d3c8d90feec563b6fd579bd8f00f00843d19d3ba7e08399ec0e8e9ee0f427"
         },
         {
           "path": "adapters/citation-resolver.md",
@@ -759,6 +768,11 @@
           "sha256": "sha256:dc7eda0137b1c7e0c700e5c7bc256fce892e85e2d0e22b1cad5a487d6838399d"
         },
         {
+          "path": "adapters/gemini-task.md",
+          "size": 1143,
+          "sha256": "sha256:ea47147cc0951925e11158c88d6f2cc93622c37938d9accbf753a0f13b0a8c58"
+        },
+        {
           "path": "adapters/generic-browser.md",
           "size": 2534,
           "sha256": "sha256:fa99697901bedbf2b9739ce086f2a07deaf9a4eebdc54b5bb40f5b67508708d8"
@@ -772,6 +786,11 @@
           "path": "adapters/playwright.md",
           "size": 3624,
           "sha256": "sha256:062428831d30c4c91b56679a4f1ee00a7652ed63fa70a859f0abca6838912774"
+        },
+        {
+          "path": "adapters/subagent-handoff.md",
+          "size": 2000,
+          "sha256": "sha256:1628ab402b0f83001095133555788e52223230c1401785ee641d49ce9bd4fc9c"
         },
         {
           "path": "adapters/translation.md",
@@ -842,6 +861,16 @@
           "path": "docs/release-v3.1.1.md",
           "size": 1887,
           "sha256": "sha256:2b5a56ae58b3785c7d6765987b0e96a4907f2357a2eea384a3566e45a22ecdb6"
+        },
+        {
+          "path": "docs/release-v3.10.0-rc.1.md",
+          "size": 2575,
+          "sha256": "sha256:586c25241854d88ec2b4e99c30e7a386dabea08a3bf26803c1290b34a4dc0128"
+        },
+        {
+          "path": "docs/release-v3.10.0.md",
+          "size": 7370,
+          "sha256": "sha256:8cd6194772c46c112a351cd490f427628fb32cb95f372dd6c52fdf4c438050b5"
         },
         {
           "path": "docs/release-v3.2.0-rc.1.md",
@@ -995,8 +1024,8 @@
         },
         {
           "path": "docs/upgrade-completion.md",
-          "size": 1753,
-          "sha256": "sha256:56180ddb7a51b55ec37281b2a17b928f98a326b30e4edc9aa3b30993624f991a"
+          "size": 1754,
+          "sha256": "sha256:8cfe9943a4afe279f29f7bae86a8a10b52f973b0f2f89f3d30e0fb878bf1bb5f"
         },
         {
           "path": "docs/upgrade-v3.1.1-to-v3.2.0.md",
@@ -1205,18 +1234,18 @@
         },
         {
           "path": "package-lock.json",
-          "size": 1777,
-          "sha256": "sha256:3fca99b7e20cbe42a8d0a5bf14740526685dc66aed5f79372e8953f685d04968"
+          "size": 1779,
+          "sha256": "sha256:356e508514986125688ec170e7e91591f877d970e5ad397d0ac867fcdbe4c2d4"
         },
         {
           "path": "package.json",
-          "size": 9253,
-          "sha256": "sha256:fa3bbf73daf7c353ce08f943899aa451437b423fa96c975b9a1945f551082488"
+          "size": 9908,
+          "sha256": "sha256:32cf5b11b427620bf0f1df0f09c8f35a54eff4b46a975e921bc421ad768b7ccb"
         },
         {
           "path": "pyproject.toml",
-          "size": 3063,
-          "sha256": "sha256:9204dc361b41c4d994ce84aef74bde3f8a7ec6e12f151ab0cd8bad5025079706"
+          "size": 3064,
+          "sha256": "sha256:8179ad62063d2914cf385fbc08eb1090e28cd04fcaf6f861ad371bd0aee7ba75"
         },
         {
           "path": "references/academic-databases.md",
@@ -1410,8 +1439,8 @@
         },
         {
           "path": "references/research-plan-protocol.md",
-          "size": 21313,
-          "sha256": "sha256:7028501344b6c4675c91fd0841ade18dd751d4093476006a984d6b69f2eb2721"
+          "size": 21451,
+          "sha256": "sha256:4a596dc6f5d6eef5bfb78648c7117f84c1a49208ebdadb67eb9cb13976f0611a"
         },
         {
           "path": "references/safety-and-access-policy.md",
@@ -1420,8 +1449,8 @@
         },
         {
           "path": "references/script-inventory.md",
-          "size": 14121,
-          "sha256": "sha256:3e7c81e3da3a2de1879962e85cf7ee16f4db5c86f7f9b391c02059f9e41d1d40"
+          "size": 14466,
+          "sha256": "sha256:3a340c4aa2aac9e12627108ba0ac057ddb3cc3e5b10cf2b0456166effb6d314a"
         },
         {
           "path": "references/self-exposure-audit.md",
@@ -1575,8 +1604,8 @@
         },
         {
           "path": "scripts/check_contract.py",
-          "size": 224650,
-          "sha256": "sha256:c4031585cbc7542755245b152f59ad24553c7a90e5f6d9c2ba0cd3e2c479ba4d"
+          "size": 224841,
+          "sha256": "sha256:cf3ff4a370418861f3f7c3feb2498019db07454639fa4c78bf73852bfb82f19f"
         },
         {
           "path": "scripts/check_doc_examples.py",
@@ -1635,8 +1664,8 @@
         },
         {
           "path": "scripts/embed_corpus.py",
-          "size": 59306,
-          "sha256": "sha256:e4cb7fce055adb82813e0b6b4cef27d51de779232308b7c655501b62df546143"
+          "size": 64073,
+          "sha256": "sha256:1a622797a7fefa1f2dcdb638c5c2941d24299096a920aa7cab97aba6b72fd134"
         },
         {
           "path": "scripts/eval_harness.py",
@@ -1645,8 +1674,8 @@
         },
         {
           "path": "scripts/evidence_ledger.py",
-          "size": 84613,
-          "sha256": "sha256:91a128aefaf79194149e114730a0a454c8c017bd32b446fb5cb24a5769ae3d96"
+          "size": 107409,
+          "sha256": "sha256:3384abc3c6696832bb169acf7c2a710a325983242ecf8c6cc912b1c2becfef6e"
         },
         {
           "path": "scripts/execution_evidence.py",
@@ -1775,8 +1804,8 @@
         },
         {
           "path": "scripts/reconciliation.py",
-          "size": 33849,
-          "sha256": "sha256:2b3f60ee5f8b8359c0b68dc91c60e5291cb79d08772fa309041ca4712e5a0f33"
+          "size": 36423,
+          "sha256": "sha256:0f425899deee29fccaafb5aab4a6ca841d3a2f9be6ea6d195a3293eabec946ae"
         },
         {
           "path": "scripts/release_verify.py",
@@ -1795,8 +1824,8 @@
         },
         {
           "path": "scripts/research_plan.py",
-          "size": 223755,
-          "sha256": "sha256:c0795e05c80fc759c826d7271b8c9d85b31e198eb849eadb5732b892e602bfec"
+          "size": 232266,
+          "sha256": "sha256:6de406494fe8f61da6932539459e12bb0f5bfb7a8d678f4615dd9b81d542daec"
         },
         {
           "path": "scripts/resource_limits.py",
@@ -1840,8 +1869,8 @@
         },
         {
           "path": "scripts/source_grounding.py",
-          "size": 21260,
-          "sha256": "sha256:26713a36f69e1f01d8b2c82c837fa209bfa79e6aea8b4b6a68d801b9629f576b"
+          "size": 27029,
+          "sha256": "sha256:c63149bcc8c1889ae0c6f6803189c46ff64295e8bc02fa3ceebb1d3cd1ced46e"
         },
         {
           "path": "scripts/translate.py",
@@ -1855,8 +1884,8 @@
         },
         {
           "path": "scripts/web_search.mjs",
-          "size": 75232,
-          "sha256": "sha256:53166a4f8642be42f5fa3585e3c8dd2b7f9a722e3532873e6b217eecf2e89ca2"
+          "size": 93410,
+          "sha256": "sha256:345a7a0f29e8e73fdd559dd5ecff99304fccf00f2190b5eeb7ccb3c33bf931c7"
         },
         {
           "path": "scripts/wikidata.py",
@@ -1905,8 +1934,8 @@
         },
         {
           "path": "templates/interop-contract.json",
-          "size": 1935,
-          "sha256": "sha256:39f0e9762879b3514828924c6614aac811810c54a5df07d571e2d6bee4b0af09"
+          "size": 1936,
+          "sha256": "sha256:75407cb1116fb17b8c3ace0bee3acffe4e32259349c94a369019696508c0d23a"
         },
         {
           "path": "templates/investigation-scope.json",
@@ -1940,8 +1969,8 @@
         },
         {
           "path": "templates/route-manifest.json",
-          "size": 37019,
-          "sha256": "sha256:873b9389c13b914cea81f2006c2c397e1df74efa9a051651f55e907e352f2210"
+          "size": 37024,
+          "sha256": "sha256:2164b7756557db08ed40049f6b5980d67155e068be5a799be6d22a360c922994"
         },
         {
           "path": "templates/screening-log.csv",
@@ -1954,7 +1983,7 @@
           "sha256": "sha256:743b8c25836a152470d13c117d01212cfa5c95f76c39c65b342792e523e1ad39"
         }
       ],
-      "tree_hash": "sha256:7d4ea745d62770470306fadaada8c5f61191810aaaf9210c4d4e2040fbfc1cff",
+      "tree_hash": "sha256:9a0f600117859415489af3f6f2cc5bac3033b86f1199670d1c154f853865bc08",
       "file_manifest": [
         {
           "path": "AGENTS.md",
@@ -1963,8 +1992,8 @@
         },
         {
           "path": "CHANGELOG.md",
-          "size": 92537,
-          "sha256": "sha256:643f6639d9b56bc2e7fe5a743b5d366247b4f8766e0be04b5fe76928122bcb66"
+          "size": 96405,
+          "sha256": "sha256:47d5616fca902c23c1f0ff92e9b1d2f3377a45da71b6dd296eaf41730ac560ef"
         },
         {
           "path": "CONTRIBUTING.md",
@@ -1978,18 +2007,23 @@
         },
         {
           "path": "README.md",
-          "size": 64827,
-          "sha256": "sha256:437f2d097be2d83f4ddd2950c01dd229ae5c26507802c8f352620b912c121e3e"
+          "size": 65822,
+          "sha256": "sha256:0e11eea655f6ea809b9f7de330c03fddcf1bac0a269c2a5abbba7d92c0bbdfa2"
         },
         {
           "path": "README.vi.md",
-          "size": 29949,
-          "sha256": "sha256:0df46f941c6b79b6dab32bb4082cb6ca65030274bafe77bee3a0944262e08476"
+          "size": 30749,
+          "sha256": "sha256:1d3c2ff626e68a280e98e6772c6ff76460fa94764353eda0bfd478de2a0faa19"
         },
         {
           "path": "SKILL.md",
-          "size": 18815,
-          "sha256": "sha256:2dab44bb76d2643df41c1e8b7e9091437992fa60b1f28eb3c0edc3329b834ef1"
+          "size": 19079,
+          "sha256": "sha256:344322b7bfd3225642a52fa1e3689310def7909e9bef293cf76bbe9a751400be"
+        },
+        {
+          "path": "adapters/antigravity.md",
+          "size": 1002,
+          "sha256": "sha256:0f6d3c8d90feec563b6fd579bd8f00f00843d19d3ba7e08399ec0e8e9ee0f427"
         },
         {
           "path": "adapters/citation-resolver.md",
@@ -2007,6 +2041,11 @@
           "sha256": "sha256:dc7eda0137b1c7e0c700e5c7bc256fce892e85e2d0e22b1cad5a487d6838399d"
         },
         {
+          "path": "adapters/gemini-task.md",
+          "size": 1143,
+          "sha256": "sha256:ea47147cc0951925e11158c88d6f2cc93622c37938d9accbf753a0f13b0a8c58"
+        },
+        {
           "path": "adapters/generic-browser.md",
           "size": 2534,
           "sha256": "sha256:fa99697901bedbf2b9739ce086f2a07deaf9a4eebdc54b5bb40f5b67508708d8"
@@ -2020,6 +2059,11 @@
           "path": "adapters/playwright.md",
           "size": 3624,
           "sha256": "sha256:062428831d30c4c91b56679a4f1ee00a7652ed63fa70a859f0abca6838912774"
+        },
+        {
+          "path": "adapters/subagent-handoff.md",
+          "size": 2000,
+          "sha256": "sha256:1628ab402b0f83001095133555788e52223230c1401785ee641d49ce9bd4fc9c"
         },
         {
           "path": "adapters/translation.md",
@@ -2090,6 +2134,16 @@
           "path": "docs/release-v3.1.1.md",
           "size": 1887,
           "sha256": "sha256:2b5a56ae58b3785c7d6765987b0e96a4907f2357a2eea384a3566e45a22ecdb6"
+        },
+        {
+          "path": "docs/release-v3.10.0-rc.1.md",
+          "size": 2575,
+          "sha256": "sha256:586c25241854d88ec2b4e99c30e7a386dabea08a3bf26803c1290b34a4dc0128"
+        },
+        {
+          "path": "docs/release-v3.10.0.md",
+          "size": 7370,
+          "sha256": "sha256:8cd6194772c46c112a351cd490f427628fb32cb95f372dd6c52fdf4c438050b5"
         },
         {
           "path": "docs/release-v3.2.0-rc.1.md",
@@ -2243,8 +2297,8 @@
         },
         {
           "path": "docs/upgrade-completion.md",
-          "size": 1753,
-          "sha256": "sha256:56180ddb7a51b55ec37281b2a17b928f98a326b30e4edc9aa3b30993624f991a"
+          "size": 1754,
+          "sha256": "sha256:8cfe9943a4afe279f29f7bae86a8a10b52f973b0f2f89f3d30e0fb878bf1bb5f"
         },
         {
           "path": "docs/upgrade-v3.1.1-to-v3.2.0.md",
@@ -2453,18 +2507,18 @@
         },
         {
           "path": "package-lock.json",
-          "size": 1777,
-          "sha256": "sha256:3fca99b7e20cbe42a8d0a5bf14740526685dc66aed5f79372e8953f685d04968"
+          "size": 1779,
+          "sha256": "sha256:356e508514986125688ec170e7e91591f877d970e5ad397d0ac867fcdbe4c2d4"
         },
         {
           "path": "package.json",
-          "size": 9253,
-          "sha256": "sha256:fa3bbf73daf7c353ce08f943899aa451437b423fa96c975b9a1945f551082488"
+          "size": 9908,
+          "sha256": "sha256:32cf5b11b427620bf0f1df0f09c8f35a54eff4b46a975e921bc421ad768b7ccb"
         },
         {
           "path": "pyproject.toml",
-          "size": 3063,
-          "sha256": "sha256:9204dc361b41c4d994ce84aef74bde3f8a7ec6e12f151ab0cd8bad5025079706"
+          "size": 3064,
+          "sha256": "sha256:8179ad62063d2914cf385fbc08eb1090e28cd04fcaf6f861ad371bd0aee7ba75"
         },
         {
           "path": "references/academic-databases.md",
@@ -2658,8 +2712,8 @@
         },
         {
           "path": "references/research-plan-protocol.md",
-          "size": 21313,
-          "sha256": "sha256:7028501344b6c4675c91fd0841ade18dd751d4093476006a984d6b69f2eb2721"
+          "size": 21451,
+          "sha256": "sha256:4a596dc6f5d6eef5bfb78648c7117f84c1a49208ebdadb67eb9cb13976f0611a"
         },
         {
           "path": "references/safety-and-access-policy.md",
@@ -2668,8 +2722,8 @@
         },
         {
           "path": "references/script-inventory.md",
-          "size": 14121,
-          "sha256": "sha256:3e7c81e3da3a2de1879962e85cf7ee16f4db5c86f7f9b391c02059f9e41d1d40"
+          "size": 14466,
+          "sha256": "sha256:3a340c4aa2aac9e12627108ba0ac057ddb3cc3e5b10cf2b0456166effb6d314a"
         },
         {
           "path": "references/self-exposure-audit.md",
@@ -2823,8 +2877,8 @@
         },
         {
           "path": "scripts/check_contract.py",
-          "size": 224650,
-          "sha256": "sha256:c4031585cbc7542755245b152f59ad24553c7a90e5f6d9c2ba0cd3e2c479ba4d"
+          "size": 224841,
+          "sha256": "sha256:cf3ff4a370418861f3f7c3feb2498019db07454639fa4c78bf73852bfb82f19f"
         },
         {
           "path": "scripts/check_doc_examples.py",
@@ -2883,8 +2937,8 @@
         },
         {
           "path": "scripts/embed_corpus.py",
-          "size": 59306,
-          "sha256": "sha256:e4cb7fce055adb82813e0b6b4cef27d51de779232308b7c655501b62df546143"
+          "size": 64073,
+          "sha256": "sha256:1a622797a7fefa1f2dcdb638c5c2941d24299096a920aa7cab97aba6b72fd134"
         },
         {
           "path": "scripts/eval_harness.py",
@@ -2893,8 +2947,8 @@
         },
         {
           "path": "scripts/evidence_ledger.py",
-          "size": 84613,
-          "sha256": "sha256:91a128aefaf79194149e114730a0a454c8c017bd32b446fb5cb24a5769ae3d96"
+          "size": 107409,
+          "sha256": "sha256:3384abc3c6696832bb169acf7c2a710a325983242ecf8c6cc912b1c2becfef6e"
         },
         {
           "path": "scripts/execution_evidence.py",
@@ -3023,8 +3077,8 @@
         },
         {
           "path": "scripts/reconciliation.py",
-          "size": 33849,
-          "sha256": "sha256:2b3f60ee5f8b8359c0b68dc91c60e5291cb79d08772fa309041ca4712e5a0f33"
+          "size": 36423,
+          "sha256": "sha256:0f425899deee29fccaafb5aab4a6ca841d3a2f9be6ea6d195a3293eabec946ae"
         },
         {
           "path": "scripts/release_verify.py",
@@ -3043,8 +3097,8 @@
         },
         {
           "path": "scripts/research_plan.py",
-          "size": 223755,
-          "sha256": "sha256:c0795e05c80fc759c826d7271b8c9d85b31e198eb849eadb5732b892e602bfec"
+          "size": 232266,
+          "sha256": "sha256:6de406494fe8f61da6932539459e12bb0f5bfb7a8d678f4615dd9b81d542daec"
         },
         {
           "path": "scripts/resource_limits.py",
@@ -3088,8 +3142,8 @@
         },
         {
           "path": "scripts/source_grounding.py",
-          "size": 21260,
-          "sha256": "sha256:26713a36f69e1f01d8b2c82c837fa209bfa79e6aea8b4b6a68d801b9629f576b"
+          "size": 27029,
+          "sha256": "sha256:c63149bcc8c1889ae0c6f6803189c46ff64295e8bc02fa3ceebb1d3cd1ced46e"
         },
         {
           "path": "scripts/translate.py",
@@ -3103,8 +3157,8 @@
         },
         {
           "path": "scripts/web_search.mjs",
-          "size": 75232,
-          "sha256": "sha256:53166a4f8642be42f5fa3585e3c8dd2b7f9a722e3532873e6b217eecf2e89ca2"
+          "size": 93410,
+          "sha256": "sha256:345a7a0f29e8e73fdd559dd5ecff99304fccf00f2190b5eeb7ccb3c33bf931c7"
         },
         {
           "path": "scripts/wikidata.py",
@@ -3153,8 +3207,8 @@
         },
         {
           "path": "templates/interop-contract.json",
-          "size": 1935,
-          "sha256": "sha256:39f0e9762879b3514828924c6614aac811810c54a5df07d571e2d6bee4b0af09"
+          "size": 1936,
+          "sha256": "sha256:75407cb1116fb17b8c3ace0bee3acffe4e32259349c94a369019696508c0d23a"
         },
         {
           "path": "templates/investigation-scope.json",
@@ -3188,8 +3242,8 @@
         },
         {
           "path": "templates/route-manifest.json",
-          "size": 37019,
-          "sha256": "sha256:873b9389c13b914cea81f2006c2c397e1df74efa9a051651f55e907e352f2210"
+          "size": 37024,
+          "sha256": "sha256:2164b7756557db08ed40049f6b5980d67155e068be5a799be6d22a360c922994"
         },
         {
           "path": "templates/screening-log.csv",
@@ -3204,14 +3258,14 @@
       ],
       "pin_note": "Published D Research stable release; immutable signed tag and exact runtime-profile projection.",
       "upstream_repo": "repos/d-research-skill",
-      "synced_at": "2026-11-26",
+      "synced_at": "2026-12-07",
       "provenance": {
         "mode": "upstream_release"
       }
     }
   },
   "upstream_repo": "repos/d-research-skill",
-  "upstream_commit": "76cbbd206543e6f0e9ad775021b386cd3559c68b",
-  "synced_at": "2026-11-26",
-  "version": "3.9.0"
+  "upstream_commit": "902177305f3aed18773cc5e00284d90450cbc967",
+  "synced_at": "2026-12-07",
+  "version": "3.10.0"
 }

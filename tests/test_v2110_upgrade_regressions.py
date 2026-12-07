@@ -118,8 +118,8 @@ def _make_cycle_model(*, strength: float, existence_prob: float) -> Computationa
 
 class TestV2110UpgradeRegressions(unittest.TestCase):
     def test_version_constants_bumped_to_2_11_0(self) -> None:
-        self.assertEqual(PACKAGE_VERSION, "2.11.0")
-        self.assertEqual(VALIDATOR_VERSION, "2.11.0")
+        self.assertEqual(PACKAGE_VERSION, "2.12.0")
+        self.assertEqual(VALIDATOR_VERSION, "2.12.0")
 
     def test_mc_selects_nonzero_valid_run_id_and_handles_all_unresolved(self) -> None:
         # Construct an instantaneous cycle where run 0 fails convergence when ab exists, while runs without ab converge.

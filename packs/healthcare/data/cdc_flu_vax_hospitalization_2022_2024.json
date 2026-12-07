@@ -1,0 +1,16 @@
+{
+  "source": "CDC FluVaxView & FluSurv-NET Adult Vaccination & Peak Hospitalization Rate",
+  "series": [
+    {
+      "season": "2022-2023",
+      "child_vax_pct": 57.4,
+      "adult_vax_pct": 46.9
+    },
+    {
+      "season": "2023-2024",
+      "child_vax_pct": 55.4,
+      "adult_vax_pct": 44.9,
+      "peak_weekly_hosp_per_100k": 8.9
+    }
+  ]
+}

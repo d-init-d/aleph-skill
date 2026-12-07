@@ -1,63 +1,92 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:technology:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "351e0367fb40c27ede0979c97a6179ee6a1431e4abc91ef92fc9b4a0dbefd05f",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:technology:owid-pv-2024",
+  "cutoff": "2023-12-31",
+  "evidence_snapshot_hash": "7067627d9d1210cd989ec76b2bc650c91f9cb2a391b912b8a95a7288b8a5f590",
+  "outcome_dataset": {
+    "source": "Our World in Data / IRENA Historical Solar PV Module Price (USD/W)",
+    "sha256": "dc12804cae6e090c7f36dce152e0672182675553985592f12e8a822365f6348c",
+    "observed_at": "2024-12-31"
+  },
   "model": {
     "nodes": [
       {
-        "id": "technology:source",
+        "id": "technology:prev_level",
         "role": "exogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 1,
+        "unit": "USD",
+        "baseline": 0.3,
         "bounds": [
           0,
-          10
+          1000
         ]
       },
       {
-        "id": "technology:outcome",
+        "id": "technology:scale_overcapacity_shock",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "USD",
+        "baseline": 0.32,
+        "bounds": [
+          0,
+          1000
+        ]
+      },
+      {
+        "id": "technology:solar_pv_module_price",
         "role": "endogenous",
         "datatype": "continuous",
-        "unit": "index",
-        "baseline": 0,
+        "unit": "USD",
+        "baseline": 0.0,
         "bounds": [
-          -10,
+          0,
           10
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:technology:hindcast",
-        "from": "technology:source",
-        "to": "technology:outcome",
+        "id": "edge:technology:persistence_base",
+        "from": "technology:prev_level",
+        "to": "technology:solar_pv_module_price",
         "sign": 1,
+        "base_strength": 1.0,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:technology:empirical",
+        "from": "technology:scale_overcapacity_shock",
+        "to": "technology:solar_pv_module_price",
+        "sign": -1,
         "base_strength": 0.5,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "technology-hindcast",
+    "seed": "technology-validated",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "technology:outcome": 0.45
+    "technology:solar_pv_module_price": 0.14
   },
   "baselines": {
-    "technology:outcome": 0
+    "technology:solar_pv_module_price": 0.3
   },
   "evidence": [
     {
-      "id": "evidence:technology:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:technology:owid-pv-2022",
+      "available_at": "2023-06-01",
+      "value": 0.3
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: Our World in Data / IRENA Historical Solar PV Module Price (USD/W)",
+  "model_hash": "abc9a9fc2a4808062b041fe4fe18bd544391f4b2f5f2d8da7444721b859aa77d"
 }

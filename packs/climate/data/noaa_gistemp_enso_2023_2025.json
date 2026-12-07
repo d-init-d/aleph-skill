@@ -1,0 +1,228 @@
+{
+  "metadata": {
+    "description": "Retrospective monthly climate series (2023-01 to 2025-12): NOAA Mauna Loa CO2 (ppm), NASA GISTEMP GLB.Ts+dSST temperature anomaly (degC vs 1951-1980), and NOAA CPC Oceanic Nino Index (degC).",
+    "sources": [
+      "NOAA Global Monitoring Laboratory (co2_mm_mlo): https://gml.noaa.gov/ccgg/trends/data.html",
+      "NASA GISS Surface Temperature Analysis GISTEMP v4 (GLB.Ts+dSST): https://data.giss.nasa.gov/gistemp/",
+      "NOAA Climate Prediction Center Oceanic Nino Index (ONI): https://origin.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ONI_v5.php"
+    ]
+  },
+  "monthly": [
+    {
+      "ym": "2023-01",
+      "co2_ppm": 419.48,
+      "gistemp_c": 0.87,
+      "oni_c": -0.5
+    },
+    {
+      "ym": "2023-02",
+      "co2_ppm": 420.31,
+      "gistemp_c": 0.97,
+      "oni_c": -0.33
+    },
+    {
+      "ym": "2023-03",
+      "co2_ppm": 420.99,
+      "gistemp_c": 1.23,
+      "oni_c": -0.11
+    },
+    {
+      "ym": "2023-04",
+      "co2_ppm": 423.35,
+      "gistemp_c": 0.99,
+      "oni_c": 0.19
+    },
+    {
+      "ym": "2023-05",
+      "co2_ppm": 424.0,
+      "gistemp_c": 0.94,
+      "oni_c": 0.46
+    },
+    {
+      "ym": "2023-06",
+      "co2_ppm": 423.68,
+      "gistemp_c": 1.08,
+      "oni_c": 0.73
+    },
+    {
+      "ym": "2023-07",
+      "co2_ppm": 421.83,
+      "gistemp_c": 1.19,
+      "oni_c": 1.0
+    },
+    {
+      "ym": "2023-08",
+      "co2_ppm": 419.68,
+      "gistemp_c": 1.19,
+      "oni_c": 1.25
+    },
+    {
+      "ym": "2023-09",
+      "co2_ppm": 418.5,
+      "gistemp_c": 1.48,
+      "oni_c": 1.5
+    },
+    {
+      "ym": "2023-10",
+      "co2_ppm": 418.82,
+      "gistemp_c": 1.34,
+      "oni_c": 1.74
+    },
+    {
+      "ym": "2023-11",
+      "co2_ppm": 420.46,
+      "gistemp_c": 1.41,
+      "oni_c": 1.9
+    },
+    {
+      "ym": "2023-12",
+      "co2_ppm": 421.86,
+      "gistemp_c": 1.37,
+      "oni_c": 1.99
+    },
+    {
+      "ym": "2024-01",
+      "co2_ppm": 422.8,
+      "gistemp_c": 1.25,
+      "oni_c": 1.84
+    },
+    {
+      "ym": "2024-02",
+      "co2_ppm": 424.55,
+      "gistemp_c": 1.44,
+      "oni_c": 1.53
+    },
+    {
+      "ym": "2024-03",
+      "co2_ppm": 425.38,
+      "gistemp_c": 1.39,
+      "oni_c": 1.18
+    },
+    {
+      "ym": "2024-04",
+      "co2_ppm": 426.51,
+      "gistemp_c": 1.31,
+      "oni_c": 0.77
+    },
+    {
+      "ym": "2024-05",
+      "co2_ppm": 426.9,
+      "gistemp_c": 1.14,
+      "oni_c": 0.43
+    },
+    {
+      "ym": "2024-06",
+      "co2_ppm": 426.91,
+      "gistemp_c": 1.2,
+      "oni_c": 0.18
+    },
+    {
+      "ym": "2024-07",
+      "co2_ppm": 425.55,
+      "gistemp_c": 1.2,
+      "oni_c": 0.06
+    },
+    {
+      "ym": "2024-08",
+      "co2_ppm": 422.99,
+      "gistemp_c": 1.29,
+      "oni_c": -0.04
+    },
+    {
+      "ym": "2024-09",
+      "co2_ppm": 422.03,
+      "gistemp_c": 1.24,
+      "oni_c": -0.12
+    },
+    {
+      "ym": "2024-10",
+      "co2_ppm": 422.38,
+      "gistemp_c": 1.33,
+      "oni_c": -0.19
+    },
+    {
+      "ym": "2024-11",
+      "co2_ppm": 423.85,
+      "gistemp_c": 1.29,
+      "oni_c": -0.29
+    },
+    {
+      "ym": "2024-12",
+      "co2_ppm": 425.4,
+      "gistemp_c": 1.27,
+      "oni_c": -0.43
+    },
+    {
+      "ym": "2025-01",
+      "co2_ppm": 426.65,
+      "gistemp_c": 1.37,
+      "oni_c": -0.46
+    },
+    {
+      "ym": "2025-02",
+      "co2_ppm": 427.09,
+      "gistemp_c": 1.25,
+      "oni_c": -0.22
+    },
+    {
+      "ym": "2025-03",
+      "co2_ppm": 428.15,
+      "gistemp_c": 1.36,
+      "oni_c": -0.08
+    },
+    {
+      "ym": "2025-04",
+      "co2_ppm": 429.64,
+      "gistemp_c": 1.23,
+      "oni_c": 0.02
+    },
+    {
+      "ym": "2025-05",
+      "co2_ppm": 430.51,
+      "gistemp_c": 1.07,
+      "oni_c": -0.04
+    },
+    {
+      "ym": "2025-06",
+      "co2_ppm": 429.61,
+      "gistemp_c": 1.05,
+      "oni_c": -0.02
+    },
+    {
+      "ym": "2025-07",
+      "co2_ppm": 427.87,
+      "gistemp_c": 1.02,
+      "oni_c": -0.11
+    },
+    {
+      "ym": "2025-08",
+      "co2_ppm": 425.48,
+      "gistemp_c": 1.15,
+      "oni_c": -0.26
+    },
+    {
+      "ym": "2025-09",
+      "co2_ppm": 424.37,
+      "gistemp_c": 1.24,
+      "oni_c": -0.43
+    },
+    {
+      "ym": "2025-10",
+      "co2_ppm": 424.87,
+      "gistemp_c": 1.22,
+      "oni_c": -0.57
+    },
+    {
+      "ym": "2025-11",
+      "co2_ppm": 426.46,
+      "gistemp_c": 1.3,
+      "oni_c": -0.61
+    },
+    {
+      "ym": "2025-12",
+      "co2_ppm": 427.49,
+      "gistemp_c": 1.22,
+      "oni_c": -0.6
+    }
+  ]
+}

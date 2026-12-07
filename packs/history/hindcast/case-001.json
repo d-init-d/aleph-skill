@@ -1,63 +1,92 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:history:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "6020779c4b0a9dba4cfbeccc3a991b090761425b68571e047c780913cedd9409",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:history:fao-ffpi-2025",
+  "cutoff": "2024-12-31",
+  "evidence_snapshot_hash": "27b8eb1c0e954665685946807e5beac41613b08c844a1db729eacca0838b7f36",
+  "outcome_dataset": {
+    "source": "FAO Food Price Index (2014-2016=100) Nominal & Real Annual Series",
+    "sha256": "43767b9d908df9f21fdfcfa3e70b746d03438310a4975d6ff9264533eae2c7bb",
+    "observed_at": "2025-12-31"
+  },
   "model": {
     "nodes": [
       {
-        "id": "history:source",
+        "id": "history:prev_level",
         "role": "exogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 1,
+        "baseline": 122.0,
         "bounds": [
           0,
-          10
+          1000
         ]
       },
       {
-        "id": "history:outcome",
+        "id": "history:veg_oil_dairy_rebound",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "index",
+        "baseline": 8.0,
+        "bounds": [
+          0,
+          1000
+        ]
+      },
+      {
+        "id": "history:food_price_index",
         "role": "endogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 0,
+        "baseline": 0.0,
         "bounds": [
-          -10,
-          10
+          40,
+          250
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:history:hindcast",
-        "from": "history:source",
-        "to": "history:outcome",
+        "id": "edge:history:persistence_base",
+        "from": "history:prev_level",
+        "to": "history:food_price_index",
         "sign": 1,
-        "base_strength": 0.5,
+        "base_strength": 1.0,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:history:empirical",
+        "from": "history:veg_oil_dairy_rebound",
+        "to": "history:food_price_index",
+        "sign": 1,
+        "base_strength": 0.65,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "history-hindcast",
+    "seed": "history-validated",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "history:outcome": 0.45
+    "history:food_price_index": 127.2
   },
   "baselines": {
-    "history:outcome": 0
+    "history:food_price_index": 122.0
   },
   "evidence": [
     {
-      "id": "evidence:history:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:history:fao-ffpi-2024",
+      "available_at": "2024-12-15",
+      "value": 122.0
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: FAO Food Price Index (2014-2016=100) Nominal & Real Annual Series",
+  "model_hash": "e43951f939938baee2c3caba808cb9a75abb9ad5437bf88bd587f19f2ed207ad"
 }

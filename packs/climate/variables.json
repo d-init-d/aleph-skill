@@ -10,6 +10,13 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
@@ -21,6 +28,106 @@
       "bounds": [
         0,
         10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "climate:co2_concentration",
+      "name": "Atmospheric CO2 Concentration",
+      "aliases_en": [
+        "atmospheric co2",
+        "mauna loa co2",
+        "carbon dioxide concentration",
+        "co2 level"
+      ],
+      "aliases_vi": [
+        "nồng độ co2 khí quyển",
+        "nồng độ khí co2",
+        "khí nhà kính co2"
+      ],
+      "unit": "ppm",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 424.0,
+      "bounds": [
+        250,
+        1000
+      ]
+    },
+    {
+      "id": "climate:global_temp_anomaly",
+      "name": "Global Surface Temperature Anomaly",
+      "aliases_en": [
+        "global surface temperature",
+        "global temperature anomaly",
+        "gistemp anomaly",
+        "warming anomaly"
+      ],
+      "aliases_vi": [
+        "dị thường nhiệt độ toàn cầu",
+        "nhiệt độ bề mặt toàn cầu",
+        "nóng lên toàn cầu"
+      ],
+      "unit": "degC",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 1.2,
+      "bounds": [
+        -2,
+        6
+      ]
+    },
+    {
+      "id": "climate:oni_enso_index",
+      "name": "Oceanic Nino Index (ENSO)",
+      "aliases_en": [
+        "oceanic nino index",
+        "el nino",
+        "enso index",
+        "la nina",
+        "sst anomaly"
+      ],
+      "aliases_vi": [
+        "chỉ số enso",
+        "el nino",
+        "la nina",
+        "dị thường nhiệt độ mặt biển"
+      ],
+      "unit": "degC",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 0.0,
+      "bounds": [
+        -4,
+        4
+      ]
+    },
+    {
+      "id": "climate:monsoon_precipitation",
+      "name": "Monsoon Precipitation",
+      "aliases_en": [
+        "monsoon precipitation",
+        "rainfall anomaly",
+        "regional rainfall"
+      ],
+      "aliases_vi": [
+        "lượng mưa gió mùa",
+        "lượng mưa",
+        "dị thường lượng mưa"
+      ],
+      "unit": "mm",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 120.0,
+      "bounds": [
+        0,
+        1500
       ]
     }
   ]

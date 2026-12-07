@@ -469,6 +469,246 @@ def _ingest_llm_json_bundle(
     (ws / "simulation-manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def _resolve_evidence_ids(
+    raw_ids: Any,
+    *,
+    valid_ev_set: set[str],
+    default_ev_id: str,
+) -> list[str]:
+    """Map raw claim/evidence identifiers to valid evidence-map.csv evidence_ids."""
+    resolved: list[str] = []
+    seen: set[str] = set()
+    items = raw_ids if isinstance(raw_ids, list) else ([raw_ids] if raw_ids else [])
+    for item in items:
+        s = str(item or "").strip()
+        if not s:
+            continue
+        candidate = s if s in valid_ev_set else (f"evidence:{s}" if f"evidence:{s}" in valid_ev_set else "")
+        if candidate and candidate not in seen:
+            resolved.append(candidate)
+            seen.add(candidate)
+    if not resolved and default_ev_id:
+        resolved.append(default_ev_id)
+    return resolved
+
+
+def _hydrate_ledger_workspace_after_apply(
+    ws: Path,
+    *,
+    apply_stdout: str,
+    mode: str,
+    formula_version: str,
+) -> None:
+    """Hydrate induced nodes/edges, resolve evidence IDs, and clear template stubs."""
+    valid_ev_ids: list[str] = []
+    ev_path = ws / "evidence-map.csv"
+    if ev_path.is_file():
+        with ev_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            for row in csv.DictReader(handle):
+                eid = str(row.get("evidence_id") or "").strip()
+                if eid:
+                    valid_ev_ids.append(eid)
+    valid_ev_set = set(valid_ev_ids)
+    default_ev_id = valid_ev_ids[0] if valid_ev_ids else "evidence:example"
+
+    apply_doc: dict[str, Any] = {}
+    if apply_stdout.strip():
+        try:
+            parsed = json.loads(apply_stdout)
+            if isinstance(parsed, dict):
+                apply_doc = parsed
+        except json.JSONDecodeError:
+            apply_doc = {}
+
+    template_node_ids = {"entity:example", "factor:example", "factor:target", "context:baseline"}
+    template_edge_ids = {"causal:example-increases-target"}
+
+    nodes_path = ws / "nodes.json"
+    edges_path = ws / "edges.json"
+    cand_nodes_path = ws / "candidate-nodes.json"
+    cand_edges_path = ws / "candidate-edges.json"
+
+    if apply_doc.get("runnable"):
+        raw_nodes = json.loads(nodes_path.read_text(encoding="utf-8")) if nodes_path.is_file() else []
+        raw_edges = json.loads(edges_path.read_text(encoding="utf-8")) if edges_path.is_file() else []
+    elif cand_nodes_path.is_file() and cand_edges_path.is_file():
+        raw_nodes = json.loads(cand_nodes_path.read_text(encoding="utf-8"))
+        raw_edges = json.loads(cand_edges_path.read_text(encoding="utf-8"))
+    else:
+        raw_nodes = json.loads(nodes_path.read_text(encoding="utf-8")) if nodes_path.is_file() else []
+        raw_edges = json.loads(edges_path.read_text(encoding="utf-8")) if edges_path.is_file() else []
+
+    if not apply_doc.get("runnable") and (ws / "causal-proposal.json").is_file():
+        proposal_doc = json.loads((ws / "causal-proposal.json").read_text(encoding="utf-8"))
+        review_path = ws / "causal-review.json"
+        review_doc = json.loads(review_path.read_text(encoding="utf-8")) if review_path.is_file() else {}
+        edge_decisions = (review_doc.get("edge_decisions") or {}) if isinstance(review_doc, dict) else {}
+        cand_nodes_all = proposal_doc.get("candidate_nodes", []) if isinstance(proposal_doc, dict) else []
+        cand_nodes_by_id = {
+            str(n["id"]): n
+            for n in cand_nodes_all
+            if isinstance(n, dict) and isinstance(n.get("id"), str) and n["id"]
+        }
+        seen_edge_ids = {str(e["id"]) for e in raw_edges if isinstance(e, dict) and e.get("id")}
+        seen_node_ids = {str(n["id"]) for n in raw_nodes if isinstance(n, dict) and n.get("id")}
+        for cand_edge in (proposal_doc.get("candidate_edges", []) if isinstance(proposal_doc, dict) else []):
+            if not isinstance(cand_edge, dict):
+                continue
+            eid = str(cand_edge.get("id") or "")
+            dec = str((edge_decisions.get(eid) or {}).get("decision") or "").lower()
+            src_id = str(cand_edge.get("from") or "")
+            tgt_id = str(cand_edge.get("to") or "")
+            if not eid or eid in seen_edge_ids or dec == "reject":
+                continue
+            if src_id in cand_nodes_by_id and tgt_id in cand_nodes_by_id:
+                raw_edges.append(dict(cand_edge))
+                seen_edge_ids.add(eid)
+                for ep_id in (src_id, tgt_id):
+                    if ep_id not in seen_node_ids:
+                        raw_nodes.append(dict(cand_nodes_by_id[ep_id]))
+                        seen_node_ids.add(ep_id)
+
+    non_tpl_nodes = [n for n in raw_nodes if isinstance(n, dict) and n.get("id") not in template_node_ids]
+    non_tpl_edges = [e for e in raw_edges if isinstance(e, dict) and e.get("id") not in template_edge_ids]
+
+    if non_tpl_nodes and non_tpl_edges:
+        orig_node_ev: dict[str, list[Any]] = {}
+        for n in non_tpl_nodes:
+            nid = str(n.get("id") or "")
+            raw_ev = n.get("evidence_ids") or []
+            if nid:
+                orig_node_ev[nid] = list(raw_ev) if isinstance(raw_ev, list) else [raw_ev]
+
+        orig_edge_ev: dict[str, list[Any]] = {}
+        orig_edge_ev_by_pair: dict[tuple[str, str], list[Any]] = {}
+        for e in non_tpl_edges:
+            eid = str(e.get("id") or "")
+            raw_ev = e.get("evidence") or e.get("evidence_ids") or []
+            ev_list = list(raw_ev) if isinstance(raw_ev, list) else [raw_ev]
+            if eid:
+                orig_edge_ev[eid] = ev_list
+            src_id = str(e.get("from") or "")
+            tgt_id = str(e.get("to") or "")
+            if src_id and tgt_id:
+                orig_edge_ev_by_pair[(src_id, tgt_id)] = ev_list
+
+        manifest = json.loads((ws / "simulation-manifest.json").read_text(encoding="utf-8"))
+        cutoff_str = str((manifest.get("temporal_frame") or {}).get("observation_cutoff") or "2026-01-01")
+        cutoff_date = cutoff_str[:10] if len(cutoff_str) >= 10 else "2026-01-01"
+
+        node_id_map: dict[str, str] = {}
+        edge_id_map: dict[str, str] = {}
+        repairs: list[str] = []
+        fixed_nodes, _ = repair_nodes(non_tpl_nodes, id_map_out=node_id_map)
+        for old_id, new_id in node_id_map.items():
+            if old_id in orig_node_ev and new_id not in orig_node_ev:
+                orig_node_ev[new_id] = orig_node_ev[old_id]
+        eff_node_map = _augment_node_lookup_map(fixed_nodes, node_id_map)
+        fixed_edges, _ = repair_edges(non_tpl_edges, node_id_map=eff_node_map, id_map_out=edge_id_map)
+        for old_id, new_id in edge_id_map.items():
+            if old_id in orig_edge_ev and new_id not in orig_edge_ev:
+                orig_edge_ev[new_id] = orig_edge_ev[old_id]
+        for (old_src, old_tgt), ev_list in list(orig_edge_ev_by_pair.items()):
+            new_src = eff_node_map.get(old_src, old_src)
+            new_tgt = eff_node_map.get(old_tgt, old_tgt)
+            orig_edge_ev_by_pair.setdefault((new_src, new_tgt), ev_list)
+
+        synth = synthesize_missing_target_nodes(fixed_nodes, fixed_edges, [], None, repairs)
+        fixed_nodes.extend(synth)
+
+        hydrated_nodes = [_hydrate_node(n, cutoff_date=cutoff_date, ev_id=default_ev_id) for n in fixed_nodes if isinstance(n, dict)]
+        node_types = {str(n["id"]): str(n["type"]) for n in hydrated_nodes}
+        hydrated_edges = [_hydrate_edge(e, node_types=node_types, ev_id=default_ev_id) for e in fixed_edges if isinstance(e, dict)]
+
+        incoming_targets = {str(e["to"]) for e in hydrated_edges if e.get("to")}
+        for n in hydrated_nodes:
+            nid = str(n["id"])
+            n["evidence_ids"] = _resolve_evidence_ids(
+                orig_node_ev.get(nid) or n.get("evidence_ids"),
+                valid_ev_set=valid_ev_set,
+                default_ev_id=default_ev_id,
+            )
+            if n.get("role") != "state":
+                n["role"] = "endogenous" if nid in incoming_targets else "exogenous"
+
+        for e in hydrated_edges:
+            eid = str(e["id"])
+            pair = (str(e["from"]), str(e["to"]))
+            e["evidence"] = _resolve_evidence_ids(
+                orig_edge_ev.get(eid) or orig_edge_ev_by_pair.get(pair) or e.get("evidence"),
+                valid_ev_set=valid_ev_set,
+                default_ev_id=default_ev_id,
+            )
+
+        nodes_path.write_text(json.dumps(hydrated_nodes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        edges_path.write_text(json.dumps(hydrated_edges, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (ws / "actors.json").write_text("[]\n", encoding="utf-8")
+
+        ivs_path = ws / "interventions.json"
+        if ivs_path.is_file():
+            raw_ivs = json.loads(ivs_path.read_text(encoding="utf-8"))
+            kept_ivs = [
+                iv for iv in raw_ivs
+                if isinstance(raw_ivs, list) and isinstance(iv, dict) and str(iv.get("target") or "") in node_types
+            ] if isinstance(raw_ivs, list) else []
+            ivs_path.write_text(json.dumps(kept_ivs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        else:
+            ivs_path.write_text("[]\n", encoding="utf-8")
+
+        (ws / "propagation-trace.jsonl").unlink(missing_ok=True)
+
+        manifest["simulation_mode"] = mode
+        manifest["likelihood_mode"] = "deterministic" if mode == "deterministic" else "relative_weight"
+        manifest["formula_version"] = formula_version
+        tf = dict(manifest.get("temporal_frame") or {})
+        tf["monitoring_indicators"] = [str(n["id"]) for n in hydrated_nodes[:3]]
+        manifest["temporal_frame"] = tf
+
+        first_exo_factor = next(
+            (str(n["id"]) for n in hydrated_nodes if str(n["id"]).startswith("factor:") and n.get("role") == "exogenous"),
+            None,
+        )
+        first_node_id = first_exo_factor or (str(hydrated_nodes[0]["id"]) if hydrated_nodes else "factor:example")
+        cp = dict(manifest.get("change_point") or {})
+        cp["target"] = first_node_id
+        manifest["change_point"] = cp
+
+        ap = dict(manifest.get("artifact_paths") or {})
+        ap.pop("propagation_trace", None)
+        ap["interventions"] = "interventions.json"
+        ap["execution_trace"] = "execution-trace.json"
+        ap["computational_model"] = "simulation-model.json"
+        ap["run_ledger"] = "simulation-run.json"
+        ap["replay_report"] = "replay-report.json"
+        manifest["artifact_paths"] = ap
+        (ws / "simulation-manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        return
+
+    # Fallback when ledger yielded zero causal edges and template nodes remain.
+    if nodes_path.is_file():
+        tpl_nodes = json.loads(nodes_path.read_text(encoding="utf-8"))
+        if isinstance(tpl_nodes, list):
+            for n in tpl_nodes:
+                if isinstance(n, dict):
+                    n["evidence_ids"] = _resolve_evidence_ids(n.get("evidence_ids"), valid_ev_set=valid_ev_set, default_ev_id=default_ev_id)
+            nodes_path.write_text(json.dumps(tpl_nodes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if edges_path.is_file():
+        tpl_edges = json.loads(edges_path.read_text(encoding="utf-8"))
+        if isinstance(tpl_edges, list):
+            for e in tpl_edges:
+                if isinstance(e, dict):
+                    e["evidence"] = _resolve_evidence_ids(e.get("evidence"), valid_ev_set=valid_ev_set, default_ev_id=default_ev_id)
+            edges_path.write_text(json.dumps(tpl_edges, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    actors_path = ws / "actors.json"
+    if actors_path.is_file():
+        tpl_actors = json.loads(actors_path.read_text(encoding="utf-8"))
+        if isinstance(tpl_actors, list):
+            for a in tpl_actors:
+                if isinstance(a, dict):
+                    a["evidence_ids"] = _resolve_evidence_ids(a.get("evidence_ids"), valid_ev_set=valid_ev_set, default_ev_id=default_ev_id)
+            actors_path.write_text(json.dumps(tpl_actors, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def _sync_branch_ledger_from_run(ws: Path) -> None:
     manifest = json.loads((ws / "simulation-manifest.json").read_text(encoding="utf-8"))
     run_doc = json.loads((ws / "simulation-run.json").read_text(encoding="utf-8"))
@@ -622,6 +862,7 @@ def run_pipeline(
     timestep: str = "P1M",
     offline_provisional: bool = False,
     finalize: bool = False,
+    emit_research_feedback: bool = False,
 ) -> dict[str, Any]:
     ws = workspace.resolve()
     ws.mkdir(parents=True, exist_ok=True)
@@ -681,7 +922,7 @@ def run_pipeline(
         if resolved_ledger.suffix.lower() == ".csv":
             with resolved_ledger.open("r", encoding="utf-8-sig", newline="") as handle:
                 header = set(next(csv.reader(handle), []))
-            if "claim_id" in header and "record_type" in header:
+            if "claim_id" in header or ("id" in header and "record_type" in header):
                 imp_cmd = [
                     sys.executable,
                     str(SCRIPTS_DIR / "import_research_ledger.py"),
@@ -754,6 +995,12 @@ def run_pipeline(
         stages.append(st_apply)
         if not st_apply["ok"]:
             return {"ok": False, "workspace": str(ws), "failed_stage": "apply-model", "stages": stages}
+        _hydrate_ledger_workspace_after_apply(
+            ws,
+            apply_stdout=st_apply.get("stdout", ""),
+            mode=mode,
+            formula_version=formula_version,
+        )
     else:
         _seed_offline_minimum_model(ws, mode=mode)
 
@@ -790,7 +1037,7 @@ def run_pipeline(
     if not st_sim["ok"]:
         return {"ok": False, "workspace": str(ws), "failed_stage": "simulate", "stages": stages}
 
-    if from_llm_json is not None or finalize:
+    if from_llm_json is not None or ledger is not None or finalize:
         _sync_branch_ledger_from_run(ws)
 
     st_replay = _run_stage(
@@ -824,6 +1071,22 @@ def run_pipeline(
         ws,
     )
     stages.append(st_rep)
+
+    if emit_research_feedback:
+        st_fb = _run_stage(
+            "research-feedback",
+            [
+                sys.executable,
+                str(SCRIPTS_DIR / "active_research_feedback.py"),
+                "--workspace",
+                str(ws),
+                "--out",
+                str(ws / "research-feedback.json"),
+                "--json",
+            ],
+            ws,
+        )
+        stages.append(st_fb)
 
     if finalize:
         st_fin = _run_stage(
@@ -866,6 +1129,7 @@ def run_pipeline(
             "validation-report.json",
             "validation-receipt.json",
             "quality-receipt.json",
+            "research-feedback.json",
             "REPORT.md",
         )
         if (ws / name).is_file()
@@ -923,7 +1187,74 @@ def _self_test() -> int:
         if not res["ok"]:
             print(json.dumps(res, indent=2), file=sys.stderr)
             return 1
-        print(json.dumps({"self_test": "ok", "stages": len(res["stages"]), "artifacts": res["artifacts"]}, indent=2))
+
+        csv_ws = Path(td) / "demo-csv-ws"
+        csv_ledger = Path(td) / "claims.csv"
+        fieldnames = [
+            "claim_id", "claim", "sub_question", "source_title", "source_url", "source_type",
+            "date_published", "date_accessed", "access_method", "evidence", "quote_or_anchor",
+            "contradiction", "confidence", "notes", "archive_url", "content_hash",
+            "snapshot_status", "verifiability", "verifiability_note", "license_spdx",
+            "robots_status", "prov_activity_id", "record_type",
+            "source_access_class", "subject_class", "purpose_category", "policy_tier",
+            "speaker_identity", "speaker_relationship", "content_origin", "lineage_id",
+            "data_sensitivity", "discovery_disposition", "reporting_disposition",
+            "redaction_class", "retention_until", "authorization_scope_hash",
+        ]
+        with csv_ledger.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerow(
+                {
+                    "claim_id": "C-001",
+                    "claim": "Carbon Tax decreases Emissions Intensity via clean energy switching with baseline 25 USD/tCO2",
+                    "sub_question": "SQ1",
+                    "source_title": "Energy Review",
+                    "source_url": "https://example.org/carbon-tax",
+                    "source_type": "official",
+                    "date_published": "2025-01-01",
+                    "date_accessed": "2026-01-01",
+                    "access_method": "http_get",
+                    "evidence": "A carbon tax of 25 USD/tCO2 lowers emissions intensity by 0.25 with lag 1 tick.",
+                    "quote_or_anchor": "carbon tax lowers emissions intensity",
+                    "contradiction": "none",
+                    "confidence": "high",
+                    "notes": "causal_src=carbon_tax; causal_tgt=emissions_intensity; causal_sign=negative; effect_size=0.25; lag_ticks=1",
+                    "record_type": "claim",
+                    "source_access_class": "standard_public",
+                    "subject_class": "event",
+                    "purpose_category": "general_research",
+                    "policy_tier": "R0",
+                    "data_sensitivity": "public",
+                    "discovery_disposition": "evidence",
+                    "reporting_disposition": "main_findings",
+                    "redaction_class": "none",
+                }
+            )
+        csv_res = run_pipeline(
+            workspace=csv_ws,
+            ledger=csv_ledger,
+            mode="deterministic",
+            formula_version="2.2.0",
+            seed="42",
+            ticks=4,
+            offline_provisional=True,
+            emit_research_feedback=True,
+        )
+        if not csv_res["ok"]:
+            print(json.dumps(csv_res, indent=2), file=sys.stderr)
+            return 1
+        print(
+            json.dumps(
+                {
+                    "self_test": "ok",
+                    "stages": len(res["stages"]),
+                    "artifacts": res["artifacts"],
+                    "csv_artifacts": csv_res["artifacts"],
+                },
+                indent=2,
+            )
+        )
         return 0
 
 
@@ -944,6 +1275,7 @@ def main() -> int:
     parser.add_argument("--offline-provisional", action="store_true")
     parser.add_argument("--finalize", action="store_true", help="Finalize workspace and run final validation gate")
     parser.add_argument("--no-finalize", action="store_true", help="Skip finalization even when --from-llm-json is used")
+    parser.add_argument("--emit-research-feedback", action="store_true", help="Rank sensitivity x uncertainty gaps into research-feedback.json")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -969,6 +1301,7 @@ def main() -> int:
         timestep=args.timestep,
         offline_provisional=bool(args.offline_provisional or args.from_llm_json is not None),
         finalize=do_finalize,
+        emit_research_feedback=bool(args.emit_research_feedback),
     )
     print(json.dumps(res, indent=2))
     return EXIT_OK if res["ok"] else 1

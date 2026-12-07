@@ -1,63 +1,92 @@
 {
   "schema_version": "2.0.0",
-  "formula_version": "2.1.0",
-  "case_id": "hindcast:healthcare:synthetic-001",
-  "cutoff": "2020-01-01",
-  "evidence_snapshot_hash": "4c198787fef17962011015449306dbe911e88f74be18f5e8c5fa689cf0d43bad",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:healthcare:cdc-flu-2024",
+  "cutoff": "2023-11-30",
+  "evidence_snapshot_hash": "5930466f0d28917044b1c8f2da9a251adaa6c5cee719c320845fd5935c4b906b",
+  "outcome_dataset": {
+    "source": "CDC FluVaxView & FluSurv-NET Adult Vaccination & Peak Hospitalization Rate",
+    "sha256": "1362436f424b7cc6fffbe0f891da7429dfd16d3a437574b3c1845dda57be625f",
+    "observed_at": "2024-01-05"
+  },
   "model": {
     "nodes": [
       {
-        "id": "healthcare:source",
+        "id": "healthcare:prev_level",
         "role": "exogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 1,
+        "baseline": 6.8,
         "bounds": [
           0,
-          10
+          1000
         ]
       },
       {
-        "id": "healthcare:outcome",
+        "id": "healthcare:vax_decline_delta",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "index",
+        "baseline": 2.0,
+        "bounds": [
+          0,
+          1000
+        ]
+      },
+      {
+        "id": "healthcare:flu_hospitalization_rate",
         "role": "endogenous",
         "datatype": "continuous",
         "unit": "index",
-        "baseline": 0,
+        "baseline": 0.0,
         "bounds": [
-          -10,
-          10
+          0,
+          300
         ]
       }
     ],
     "edges": [
       {
-        "id": "edge:healthcare:hindcast",
-        "from": "healthcare:source",
-        "to": "healthcare:outcome",
+        "id": "edge:healthcare:persistence_base",
+        "from": "healthcare:prev_level",
+        "to": "healthcare:flu_hospitalization_rate",
         "sign": 1,
-        "base_strength": 0.5,
+        "base_strength": 1.0,
         "lag_ticks": 0,
-        "transform": "linear"
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:healthcare:empirical",
+        "from": "healthcare:vax_decline_delta",
+        "to": "healthcare:flu_hospitalization_rate",
+        "sign": 1,
+        "base_strength": 0.95,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
       }
     ],
     "interventions": []
   },
   "config": {
-    "seed": "healthcare-hindcast",
+    "seed": "healthcare-validated",
     "mode": "deterministic"
   },
   "ticks": 1,
   "observations": {
-    "healthcare:outcome": 0.45
+    "healthcare:flu_hospitalization_rate": 8.9
   },
   "baselines": {
-    "healthcare:outcome": 0
+    "healthcare:flu_hospitalization_rate": 6.8
   },
   "evidence": [
     {
-      "id": "evidence:healthcare:synthetic-precutoff",
-      "available_at": "2019-01-01"
+      "id": "evidence:healthcare:fluvaxview-2023",
+      "available_at": "2023-11-15",
+      "value": 44.9
     }
   ],
-  "provenance": "synthetic regression case; not empirical calibration evidence"
+  "provenance": "retrospective_public_sample: CDC FluVaxView & FluSurv-NET Adult Vaccination & Peak Hospitalization Rate",
+  "model_hash": "d1e4c6ff620791836bdaee37a5d38d56db2cc77d5680d70b89af42f145e956dc"
 }

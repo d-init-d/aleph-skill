@@ -1,0 +1,129 @@
+{
+  "schema_version": "2.0.0",
+  "formula_version": "2.2.0",
+  "case_id": "hindcast:climate:case-014",
+  "cutoff": "2024-07-28",
+  "evidence_snapshot_hash": "07e9185c359389dd6e453690e1ec5090e029ecc1446803a62a35e3307abd8fef",
+  "outcome_dataset": {
+    "source": "NASA GISTEMP v4 / NOAA GML / NOAA CPC retrospective_public_sample",
+    "sha256": "241b789ad059b97d7cc171729a6a00eda24f85d2a1eaa11cbb56211fe7655eaf",
+    "observed_at": "2024-08-28"
+  },
+  "model": {
+    "nodes": [
+      {
+        "id": "climate:temp_prev_level",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": 1.2,
+        "bounds": [
+          -2,
+          6
+        ]
+      },
+      {
+        "id": "climate:oni_forcing",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": 0.18,
+        "bounds": [
+          -4,
+          4
+        ]
+      },
+      {
+        "id": "climate:radiative_eq_gap",
+        "role": "exogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": -0.0178,
+        "bounds": [
+          -4,
+          4
+        ]
+      },
+      {
+        "id": "climate:global_temp_anomaly",
+        "role": "endogenous",
+        "datatype": "continuous",
+        "unit": "degC",
+        "baseline": 0.0,
+        "bounds": [
+          -2,
+          6
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge:climate:temp_persistence_base",
+        "from": "climate:temp_prev_level",
+        "to": "climate:global_temp_anomaly",
+        "sign": 1,
+        "base_strength": 1.0,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:climate:enso_pass_through",
+        "from": "climate:oni_forcing",
+        "to": "climate:global_temp_anomaly",
+        "sign": 1,
+        "base_strength": 0.045,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
+      },
+      {
+        "id": "edge:climate:co2_mean_reversion",
+        "from": "climate:radiative_eq_gap",
+        "to": "climate:global_temp_anomaly",
+        "sign": 1,
+        "base_strength": 0.35,
+        "lag_ticks": 0,
+        "transform": "linear",
+        "input_mode": "level"
+      }
+    ],
+    "interventions": []
+  },
+  "config": {
+    "seed": "climate-case-014",
+    "mode": "deterministic"
+  },
+  "ticks": 1,
+  "observations": {
+    "climate:global_temp_anomaly": 1.29
+  },
+  "baselines": {
+    "climate:global_temp_anomaly": 1.2
+  },
+  "evidence": [
+    {
+      "id": "evidence:climate:mlo-co2-2024-07",
+      "available_at": "2024-07-28",
+      "series": "co2_mm_mlo",
+      "value": 425.55,
+      "unit": "ppm"
+    },
+    {
+      "id": "evidence:climate:gistemp-2024-07",
+      "available_at": "2024-07-28",
+      "series": "gistemp_v4",
+      "value": 1.2,
+      "unit": "degC"
+    },
+    {
+      "id": "evidence:climate:oni-2024-06",
+      "available_at": "2024-07-28",
+      "series": "noaa_oni",
+      "value": 0.18,
+      "unit": "degC"
+    }
+  ],
+  "provenance": "retrospective_public_sample: NASA GISTEMP v4 / NOAA MLO CO2 / NOAA ONI (2023-2025)",
+  "model_hash": "41c1f459203b8c8c502eed34b3b8d7ad8910ae71c8a1015889c674e0deae6c4d"
+}

@@ -1,17 +1,17 @@
 {
   "name": "geopolitics",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "validated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/geopolitics",
-  "calibration_cases": 0,
+  "calibration_cases": 1,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "6b70ba0a830587a1ba653d3771e278df43dc1c58b8ad40fab7d79987466be474",
+      "path": "data/imf_unctad_suez_transit_2023_2024.json",
+      "sha256": "a322fa69a724335610c7286d4b1f9b6a1e7dd51f756eb7f951ca853a3399ce57",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
   "description": "alliances, sanctions, trade, institutions, public decision processes"

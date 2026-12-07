@@ -10,10 +10,90 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
       "id": "policy:var_exog",
+      "unit": "index",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 1.0,
+      "bounds": [
+        0,
+        10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "policy:carbon_price_ets",
+      "name": "Carbon Price (EU ETS)",
+      "aliases_en": [
+        "carbon price",
+        "eu ets price",
+        "emissions allowance price"
+      ],
+      "aliases_vi": [
+        "giá carbon",
+        "giá tín chỉ carbon",
+        "hệ thống giao dịch phát thải"
+      ],
+      "unit": "USD",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 73.43,
+      "bounds": [
+        0,
+        500
+      ]
+    },
+    {
+      "id": "policy:regulatory_compliance",
+      "name": "Regulatory Compliance Rate",
+      "aliases_en": [
+        "regulatory compliance",
+        "compliance rate",
+        "statutory adherence"
+      ],
+      "aliases_vi": [
+        "tỷ lệ tuân thủ quy định",
+        "mức độ tuân thủ",
+        "thực thi chính sách"
+      ],
+      "unit": "%",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 75.0,
+      "bounds": [
+        0,
+        100
+      ]
+    },
+    {
+      "id": "policy:enforcement_capacity",
+      "name": "Administrative Enforcement Capacity",
+      "aliases_en": [
+        "enforcement capacity",
+        "inspectorate capacity",
+        "regulatory staffing"
+      ],
+      "aliases_vi": [
+        "năng lực thực thi",
+        "năng lực thanh tra",
+        "bộ máy giám sát"
+      ],
       "unit": "index",
       "role": "exogenous",
       "datatype": "continuous",

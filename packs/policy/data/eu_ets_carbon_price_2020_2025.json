@@ -1,0 +1,29 @@
+{
+  "source": "EU ETS Primary Auction Average Carbon Price (EUR/tonne)",
+  "series": [
+    {
+      "year": 2020,
+      "eua_eur": 24.52
+    },
+    {
+      "year": 2021,
+      "eua_eur": 52.92
+    },
+    {
+      "year": 2022,
+      "eua_eur": 79.75
+    },
+    {
+      "year": 2023,
+      "eua_eur": 83.25
+    },
+    {
+      "year": 2024,
+      "eua_eur": 64.75
+    },
+    {
+      "year": 2025,
+      "eua_eur": 73.43
+    }
+  ]
+}

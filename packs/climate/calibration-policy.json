@@ -1,14 +1,49 @@
 {
-  "policy_id": "cal:climate:v1",
+  "policy_id": "cal:climate:v2",
   "precommitted": true,
   "commitment_version": "aleph-hindcast-commitment-v3",
   "case_commitments": {
-    "hindcast:climate:synthetic-001": "2d16cc5ec1b5696159258d0ba9cadaf32f5d29e8a0f1522037dfed159972513f"
+    "hindcast:climate:case-001": "cf78d61fd2ef3411916b59345b5d8b8678aac5ec9044d435c640a78b0793e8ee",
+    "hindcast:climate:case-002": "87c4ec3a1430729551938c5d987711c704072c7bfeb88f8345f59db776917e02",
+    "hindcast:climate:case-003": "7a38cd0ad07040449d90b40c3f22506acaaf34e329165d57370ae3d51169aa2a",
+    "hindcast:climate:case-004": "3cfd42365fc8e88119276e981cc2a31c16b306532e1be7452eee78eab31debc8",
+    "hindcast:climate:case-005": "1356c36943254fa74d9a4f15a30a698b671a39bf8a2211387a6b519916b2e731",
+    "hindcast:climate:case-006": "a521352cb2c41dc6b95d3856d32bfb32c5170a9a0a9167ce4e38f2e6b1833f88",
+    "hindcast:climate:case-007": "5d07a59f5b26c2d6d383c1396e1d8bfc48c685b24b4423b9ab35fa46a114acd4",
+    "hindcast:climate:case-008": "dccdd416dad0dc2dbafa18b0b4b49213ad1220ef3db74870fc90105d6532694c",
+    "hindcast:climate:case-009": "4ff211f416c63d7a6a5ca6c7e000f489fb513613d76a1eae29c2a4beda5910b9",
+    "hindcast:climate:case-010": "cc5be002462c6f361472fe4b454e42eb14ea95a190798f56d0681f23822483fa",
+    "hindcast:climate:case-011": "b22f9f9ba5e15ad97d589042bc0852bd20d2065b1c76ea28c5f1c834795fb5ee",
+    "hindcast:climate:case-012": "bcd6a07cc9a76fd2aa86e4d1be255249e23cf673b1de2a132c81b55e16b44e55",
+    "hindcast:climate:case-013": "cb5889eaa4db92185ff3f8387700e1b1b1b016d9d31265f7490108c996b3957c",
+    "hindcast:climate:case-014": "a8669f5996e6e8d71a4f0bcd471a513d60e3579bf00b9b7f8e78fff171fb9f9c",
+    "hindcast:climate:case-015": "551c6f2eec9b8655ce43dbd1a9dd1ea8db294775f7644ef073a87809cfef7e8a",
+    "hindcast:climate:case-016": "b2aed895bdf86eea39f7214c80d1d4be70485a5b78ed9b1b581aa0c9d512085b",
+    "hindcast:climate:case-017": "69c6cf3bf0e043b29bd8ecf07964583c5f6eb76aa047fbe74ef565c768419778",
+    "hindcast:climate:case-018": "bdfba7df410b431e24cc9d0f50a37cc3467158754f694150c95192310e06c960",
+    "hindcast:climate:case-019": "ee6d009cfcc47f8c9f077c085d7036bcb0417d060aa7720d61bd5d5a12e6ea08",
+    "hindcast:climate:case-020": "279602dbae0713a210d34eaae1d2029b04a4007460e23012f906725ceefdfcb2",
+    "hindcast:climate:case-021": "64633cd0382a677a277ab0852b65f62a42fa4cee11878f0e583da1275bdd1b55",
+    "hindcast:climate:case-022": "3f6486680aadf74aebcfcade01105f903cad0fc5bf8e99e88a09b34ea19524ea",
+    "hindcast:climate:case-023": "9bcd9bfa11e84db2288f6117fdab6b039b0fd60c4a7ed9d62f6a6e2ea673489e",
+    "hindcast:climate:case-024": "6418c85b55723131fd840fe259ef52400017b4da0b6e5f797c788960e4509c66",
+    "hindcast:climate:case-025": "9c44b8032f7ed591d5e128815bb8365c6de82f54d995bf844ec4369b493fe974",
+    "hindcast:climate:case-026": "ac8974012e04f353d1ac3c0b0204c35197825048be24d4ee60047a75ca3578aa",
+    "hindcast:climate:case-027": "185588725f2cb6a6be7ac7ff2170ed00a07ee1eb597fc81bfc6d8444a112564a",
+    "hindcast:climate:case-028": "7b0c7faed658f631465784717c0283334fb75f9e970f2ce3b88db30e5037170f",
+    "hindcast:climate:case-029": "f63696501ba62af2699c63096fa19c9beffabd5970ef556e7c4168f46e3cf16b",
+    "hindcast:climate:case-030": "f5e29f270c8433af7cf5398f47a6ed1a7979ef1d78b408b79d74965bfecedf4e"
   },
   "min_oos_cases": 30,
   "metrics": [
     "mae",
     "rmse"
   ],
-  "maturity_gate": "validated"
+  "thresholds": {
+    "mae": 0.3245,
+    "mean_mae": 0.1004,
+    "rmse": 0.3245,
+    "mean_rmse": 0.1004
+  },
+  "maturity_gate": "calibrated"
 }

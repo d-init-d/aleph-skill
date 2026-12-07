@@ -1,18 +1,18 @@
 {
   "name": "climate",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "calibrated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/climate",
-  "calibration_cases": 0,
+  "calibration_cases": 30,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "310c78fc6e682bf00b056639974ddf512c8439875bbe9e9540cfd9b1b1981ff7",
+      "path": "data/noaa_gistemp_enso_2023_2025.json",
+      "sha256": "241b789ad059b97d7cc171729a6a00eda24f85d2a1eaa11cbb56211fe7655eaf",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
-  "description": "hazard, exposure, vulnerability, physical and adaptation lags"
+  "description": "hazard, exposure, vulnerability, ENSO/CO2 forcing and physical adaptation lags"
 }

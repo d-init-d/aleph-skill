@@ -10,6 +10,13 @@
       "bounds": [
         -100,
         100
+      ],
+      "name": "Var Primary",
+      "aliases_en": [
+        "var primary"
+      ],
+      "aliases_vi": [
+        "var primary"
       ]
     },
     {
@@ -21,6 +28,130 @@
       "bounds": [
         0,
         10
+      ],
+      "name": "Var Exog",
+      "aliases_en": [
+        "var exog"
+      ],
+      "aliases_vi": [
+        "var exog"
+      ]
+    },
+    {
+      "id": "economics:policy_rate",
+      "name": "Policy Rate",
+      "aliases_en": [
+        "policy rate",
+        "benchmark interest rate",
+        "fed funds rate",
+        "central bank rate"
+      ],
+      "aliases_vi": [
+        "lãi suất điều hành",
+        "lãi suất chính sách",
+        "lãi suất cơ bản",
+        "lãi suất ngân hàng trung ương"
+      ],
+      "unit": "%",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 4.5,
+      "bounds": [
+        0,
+        25
+      ]
+    },
+    {
+      "id": "economics:cpi_inflation",
+      "name": "CPI Inflation",
+      "aliases_en": [
+        "cpi inflation",
+        "headline inflation",
+        "consumer price index",
+        "inflation rate"
+      ],
+      "aliases_vi": [
+        "lạm phát cpi",
+        "lạm phát",
+        "chỉ số giá tiêu dùng",
+        "tỷ lệ lạm phát"
+      ],
+      "unit": "%",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 3.0,
+      "bounds": [
+        -10,
+        50
+      ]
+    },
+    {
+      "id": "economics:brent_crude_price",
+      "name": "Brent Crude Price",
+      "aliases_en": [
+        "brent crude",
+        "oil price",
+        "energy price shock",
+        "crude oil price"
+      ],
+      "aliases_vi": [
+        "giá dầu brent",
+        "giá dầu thô",
+        "cú sốc giá năng lượng",
+        "giá dầu"
+      ],
+      "unit": "USD",
+      "role": "exogenous",
+      "datatype": "continuous",
+      "baseline": 80.0,
+      "bounds": [
+        10,
+        250
+      ]
+    },
+    {
+      "id": "economics:unemployment_rate",
+      "name": "Unemployment Rate",
+      "aliases_en": [
+        "unemployment rate",
+        "jobless rate",
+        "labor slack"
+      ],
+      "aliases_vi": [
+        "tỷ lệ thất nghiệp",
+        "thất nghiệp",
+        "thị trường lao động"
+      ],
+      "unit": "%",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 4.1,
+      "bounds": [
+        0,
+        35
+      ]
+    },
+    {
+      "id": "economics:real_gdp_growth",
+      "name": "Real GDP Growth",
+      "aliases_en": [
+        "real gdp growth",
+        "output growth",
+        "economic growth",
+        "gdp growth"
+      ],
+      "aliases_vi": [
+        "tăng trưởng gdp thực",
+        "tăng trưởng kinh tế",
+        "tốc độ tăng trưởng gdp"
+      ],
+      "unit": "%",
+      "role": "endogenous",
+      "datatype": "continuous",
+      "baseline": 2.5,
+      "bounds": [
+        -25,
+        25
       ]
     }
   ]

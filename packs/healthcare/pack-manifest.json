@@ -1,17 +1,17 @@
 {
   "name": "healthcare",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "validated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/healthcare",
-  "calibration_cases": 0,
+  "calibration_cases": 1,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "540a661c8386314212be152b991504f089f119f951c89c48cd57d5a00d5f8c0d",
+      "path": "data/cdc_flu_vax_hospitalization_2022_2024.json",
+      "sha256": "1362436f424b7cc6fffbe0f891da7429dfd16d3a437574b3c1845dda57be625f",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
   "description": "population health, capacity, supply, public policy"

@@ -1,17 +1,17 @@
 {
   "name": "technology",
-  "version": "2.0.0",
-  "maturity": "experimental",
+  "version": "2.1.0",
+  "maturity": "validated",
   "spdx": "CC-BY-4.0",
   "license": "CC-BY-4.0",
   "source_url": "https://github.com/d-init-d/aleph-skill/tree/main/packs/technology",
-  "calibration_cases": 0,
+  "calibration_cases": 1,
   "datasets": [
     {
-      "path": "data/public-sample.json",
-      "sha256": "0f50149ea34ada1390ee37f0d1a4b5ed2beca061c10b1a17f602629aaf1437f4",
+      "path": "data/owid_irena_solar_pv_2015_2024.json",
+      "sha256": "dc12804cae6e090c7f36dce152e0672182675553985592f12e8a822365f6348c",
       "spdx": "CC-BY-4.0",
-      "provenance": "synthetic"
+      "provenance": "retrospective_public_sample"
     }
   ],
   "description": "diffusion, cost curves, standards, network effects, regulation"

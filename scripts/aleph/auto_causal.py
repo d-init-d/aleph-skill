@@ -137,13 +137,101 @@ NEGATION_VI_RE = re.compile(
     re.IGNORECASE,
 )
 
+_ARROW_SPLIT_RE = re.compile(r"\s*(?:->|→|=>)\s*")
+_CHAIN_REL_RE = re.compile(
+    r",\s*(?:which\s+(?:then\s+)?|thereby\s+|từ\s+đó\s+|qua\s+đó\s+|dẫn\s+đến\s+|khiến\s+)",
+    re.IGNORECASE,
+)
+_NOTES_KV_PAIR_RE = re.compile(r"([A-Za-z0-9_-]+)\s*=\s*([^;]+)")
+_CAUSAL_NOTE_RE = re.compile(
+    r"causal\s*:\s*([^\n;]+?)(?:\[(?P<meta>[^\]]+)\])?(?:$|;|\n)",
+    re.IGNORECASE,
+)
+
+
+def _split_causal_chain(claim_text: str) -> list[str]:
+    """Split multi-clause causal chains (e.g. ``A -> B -> C``) into pairwise sub-claims."""
+    text = claim_text.strip()
+    if not text:
+        return []
+    arrows = _ARROW_SPLIT_RE.split(text)
+    if len(arrows) >= 3 and all(part.strip() for part in arrows):
+        pairs: list[str] = []
+        for idx in range(len(arrows) - 1):
+            src = arrows[idx].strip(" ,.;:")
+            tgt = arrows[idx + 1].strip(" ,.;:")
+            if src and tgt:
+                pairs.append(f"{src} -> {tgt}")
+        if pairs:
+            return pairs
+    # Relative continuation clause: "A increases B, which decreases C" -> ["A increases B", "B decreases C"]
+    rel_match = _CHAIN_REL_RE.search(text)
+    if rel_match:
+        first_clause = text[: rel_match.start()].strip()
+        tail_clause = text[rel_match.end() :].strip()
+        _, tgt1, _, _, _ = _extract_entities_and_relation(first_clause)
+        if tgt1 and tail_clause:
+            if not _extract_entities_and_relation(tail_clause)[0]:
+                tail_clause = f"{tgt1} {tail_clause}"
+            return [first_clause, tail_clause]
+    return [text]
+
+
+def _load_pack_ontology(pack: str | None) -> dict[str, dict[str, Any]]:
+    """Load canonical domain-pack variables keyed by normalized ID, name, and EN/VI aliases."""
+    if not pack:
+        return {}
+    packs_root = Path(__file__).resolve().parent.parent.parent / "packs"
+    if not packs_root.is_dir():
+        return {}
+    pack_dirs: list[Path]
+    if pack.strip().lower() == "auto":
+        pack_dirs = sorted(p for p in packs_root.iterdir() if p.is_dir())
+    else:
+        target = packs_root / pack.strip()
+        pack_dirs = [target] if target.is_dir() else []
+    ontology: dict[str, dict[str, Any]] = {}
+    for pdir in pack_dirs:
+        var_file = pdir / "variables.json"
+        if not var_file.is_file():
+            continue
+        data, issues = load_json_secure(var_file)
+        if issues or not isinstance(data, dict):
+            continue
+        for item in data.get("variables") or []:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+                continue
+            keys: list[str] = [str(item["id"])]
+            if isinstance(item.get("name"), str):
+                keys.append(item["name"])
+            for alias_field in ("aliases_en", "aliases_vi"):
+                raw_aliases = item.get(alias_field)
+                if isinstance(raw_aliases, list):
+                    keys.extend(str(a) for a in raw_aliases if isinstance(a, str) and a.strip())
+            for raw_key in keys:
+                norm_key = _strip_accents(raw_key).lower().strip()
+                norm_key = re.sub(r"[\s_]+", " ", norm_key)
+                if norm_key:
+                    ontology.setdefault(norm_key, item)
+                    ontology.setdefault(_slugify(raw_key), item)
+    return ontology
+
+
+def _resolve_ontology_variable(name: str, ontology: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+    if not ontology or not name:
+        return None
+    norm = _strip_accents(name).lower().strip()
+    norm = re.sub(r"[\s_]+", " ", norm)
+    return ontology.get(norm) or ontology.get(_slugify(name))
+
+
 # Mechanism extraction
 MECHANISM_EN_RE = re.compile(
     r"\b(?:via|through|by means of|by mechanism of)\s+([A-Za-z0-9_ -]{3,100})(?:[;,.]|$)",
     re.IGNORECASE,
 )
 MECHANISM_VI_RE = re.compile(
-    r"(?:thông qua|bằng cơ chế|nhờ vào|thông qua kênh|bằng cách)\s+([^;,.\n]{3,100})(?:[;,.]|$)",
+    r"(?:thông qua|bằng cơ chế|nhờ vào|bằng cách|\bqua\b)\s+([^;,.\n]{3,100})(?:[;,.]|$)",
     re.IGNORECASE,
 )
 
@@ -444,25 +532,83 @@ def _extract_entities_and_relation(claim_text: str) -> tuple[str, str, int | Non
         if source and target:
             return source, target, sign, relation, is_correlation
 
+    # Arrow syntax fallback: A -> B or A → B
+    arrow_parts = _ARROW_SPLIT_RE.split(claim_text)
+    if len(arrow_parts) == 2:
+        src_arrow = _strip_causal_modifiers(arrow_parts[0].strip(" ,.;:-"))
+        tgt_arrow = _strip_causal_modifiers(arrow_parts[1].strip(" ,.;:-"))
+        if src_arrow and tgt_arrow:
+            return src_arrow, tgt_arrow, 1, "increases", False
+
     # No causal or correlation syntax found: reject fabrication of source-factor / target-factor
     return "", "", None, "non_causal", False
+
+
+def _parse_notes_causal_metadata(notes: str) -> dict[str, Any]:
+    """Extract structured ``causal_src=...`` or ``causal: A -> B [polarity=...]`` tags from notes."""
+    parsed: dict[str, Any] = {}
+    if not notes.strip():
+        return parsed
+    kv: dict[str, str] = {}
+    for key, val in _NOTES_KV_PAIR_RE.findall(notes):
+        kv[key.strip().lower()] = val.strip()
+    if kv.get("causal_src") and kv.get("causal_tgt"):
+        parsed["source_factor"] = kv["causal_src"]
+        parsed["target_factor"] = kv["causal_tgt"]
+    if "causal_sign" in kv:
+        parsed["sign"] = kv["causal_sign"]
+    if "causal_lag" in kv:
+        try:
+            parsed["lag_ticks"] = max(0, int(kv["causal_lag"]))
+        except ValueError:
+            pass
+    if "unit" in kv:
+        parsed["unit"] = kv["unit"]
+    if kv.get("causal_mechanism"):
+        parsed["mechanism"] = kv["causal_mechanism"]
+    elif kv.get("mechanism"):
+        parsed["mechanism"] = kv["mechanism"]
+    note_match = _CAUSAL_NOTE_RE.search(notes)
+    if note_match and "source_factor" not in parsed:
+        expr = note_match.group(1).strip()
+        arrows = _ARROW_SPLIT_RE.split(expr)
+        if len(arrows) >= 2 and arrows[0].strip() and arrows[1].strip():
+            parsed["source_factor"] = arrows[0].strip()
+            parsed["target_factor"] = arrows[1].strip()
+        meta_raw = note_match.group("meta") or ""
+        for k, v in _NOTES_KV_PAIR_RE.findall(meta_raw.replace(",", ";")):
+            kl = k.strip().lower()
+            vl = v.strip()
+            if kl in {"polarity", "sign"}:
+                parsed["sign"] = vl
+            elif kl in {"lag", "lag_ticks"}:
+                try:
+                    parsed["lag_ticks"] = max(0, int(vl))
+                except ValueError:
+                    pass
+            elif kl in {"confidence", "conf"}:
+                parsed["confidence"] = vl
+    return parsed
 
 
 def _extract_structured_or_text_claim(
     row: dict[str, Any], claim_text: str
 ) -> tuple[str, str, int | None, str, bool]:
-    """Prefer structured claim entity/polarity metadata when provided, else parse bilingual text."""
+    """Prefer structured claim entity/polarity metadata (including notes) when provided, else parse bilingual text."""
+    notes_meta = _parse_notes_causal_metadata(str(row.get("notes") or ""))
     raw_source = (
         row.get("source_factor")
         or row.get("subject")
         or row.get("cause")
         or row.get("source")
+        or notes_meta.get("source_factor")
     )
     raw_target = (
         row.get("target_factor")
         or row.get("object")
         or row.get("effect")
         or row.get("target")
+        or notes_meta.get("target_factor")
     )
     if isinstance(raw_source, str) and raw_source.strip() and isinstance(raw_target, str) and raw_target.strip():
         source_name = raw_source.strip()
@@ -470,7 +616,7 @@ def _extract_structured_or_text_claim(
         _, _, text_sign, text_relation, text_corr = _extract_entities_and_relation(claim_text)
         raw_corr = row.get("is_correlation")
         is_correlation = bool(raw_corr) if raw_corr is not None else text_corr
-        raw_pol = row.get("sign", row.get("polarity"))
+        raw_pol = row.get("sign", row.get("polarity", notes_meta.get("sign")))
         sign: int | None
         if raw_pol in (-1, 1) and not isinstance(raw_pol, bool):
             sign = int(raw_pol)
@@ -552,9 +698,28 @@ def _pearson_and_beta(xs: list[float], ys: list[float]) -> tuple[float, float] |
     return r, beta
 
 
+def _partial_correlation(xs: list[float], ys: list[float], zs: list[float]) -> float | None:
+    """Compute first-order partial Pearson correlation r(x, y | z)."""
+    if len(xs) != len(ys) or len(xs) != len(zs) or len(xs) < 3:
+        return None
+    r_xy_pair = _pearson_and_beta(xs, ys)
+    r_xz_pair = _pearson_and_beta(xs, zs)
+    r_yz_pair = _pearson_and_beta(ys, zs)
+    if r_xy_pair is None or r_xz_pair is None or r_yz_pair is None:
+        return None
+    r_xy = r_xy_pair[0]
+    r_xz = r_xz_pair[0]
+    r_yz = r_yz_pair[0]
+    denom = math.sqrt(max(1e-12, (1.0 - r_xz * r_xz) * (1.0 - r_yz * r_yz)))
+    val = (r_xy - r_xz * r_yz) / denom
+    return val if math.isfinite(val) else None
+
+
 def _ingest_wide_timeseries_csv(
     rows: list[dict[str, Any]],
     fieldnames: list[str],
+    *,
+    max_lag: int = 3,
 ) -> list[dict[str, Any]] | None:
     """Convert a wide numeric CSV table into empirical correlation claim rows.
 
@@ -621,26 +786,65 @@ def _ingest_wide_timeseries_csv(
 
     selected_pairs: list[tuple[str, str, int, float, float, int]] = []
     fallback_best: tuple[str, str, int, float, float, int] | None = None
+    eff_max_lag = max(1, min(int(max_lag), 12))
     for i, col_a in enumerate(series_cols):
         da = deltas[col_a]
         for j, col_b in enumerate(series_cols):
             if i == j:
                 continue
             db = deltas[col_b]
-            best_lag1 = _pearson_and_beta(da[:-1], db[1:]) if len(da) >= 3 else None
+            best_lag_cand: tuple[int, float, float, int] | None = None
+            for lag in range(1, eff_max_lag + 1):
+                if len(da) - lag < 2:
+                    break
+                pair = _pearson_and_beta(da[:-lag], db[lag:])
+                if pair is None:
+                    continue
+                if best_lag_cand is None or abs(pair[0]) > abs(best_lag_cand[1]):
+                    best_lag_cand = (lag, pair[0], pair[1], len(da) - lag)
             best_lag0 = _pearson_and_beta(da, db) if len(da) >= 2 else None
-            if best_lag1 is not None and abs(best_lag1[0]) >= 0.45:
-                cand = (col_a, col_b, 1, best_lag1[0], best_lag1[1], len(da) - 1)
-                selected_pairs.append(cand)
-                if fallback_best is None or abs(cand[3]) > abs(fallback_best[3]):
-                    fallback_best = cand
-                continue
-            if best_lag0 is not None:
+            chosen: tuple[str, str, int, float, float, int] | None = None
+            if best_lag_cand is not None and abs(best_lag_cand[1]) >= 0.45:
+                chosen = (
+                    col_a,
+                    col_b,
+                    best_lag_cand[0],
+                    best_lag_cand[1],
+                    best_lag_cand[2],
+                    best_lag_cand[3],
+                )
+            elif best_lag0 is not None:
                 cand0 = (col_a, col_b, 0, best_lag0[0], best_lag0[1], len(da))
                 if fallback_best is None or abs(cand0[3]) > abs(fallback_best[3]):
                     fallback_best = cand0
                 if i < j and abs(best_lag0[0]) >= 0.55:
-                    selected_pairs.append(cand0)
+                    chosen = cand0
+            if chosen is None:
+                continue
+            if fallback_best is None or abs(chosen[3]) > abs(fallback_best[3]):
+                fallback_best = chosen
+            # First-order partial correlation confounder pruning when >= 3 series exist
+            confounded = False
+            if len(series_cols) >= 3:
+                lag_k = chosen[2]
+                xs = da[:-lag_k] if lag_k > 0 else da
+                ys = db[lag_k:] if lag_k > 0 else db
+                for col_z in series_cols:
+                    if col_z in (col_a, col_b):
+                        continue
+                    dz = deltas[col_z]
+                    zs = dz[:-lag_k] if lag_k > 0 else dz
+                    rxz = _pearson_and_beta(xs, zs)
+                    ryz = _pearson_and_beta(ys, zs)
+                    if rxz is None or ryz is None:
+                        continue
+                    if abs(rxz[0]) >= 0.35 and abs(ryz[0]) >= 0.35:
+                        r_part = _partial_correlation(xs, ys, zs)
+                        if r_part is not None and abs(r_part) < 0.25:
+                            confounded = True
+                            break
+            if not confounded:
+                selected_pairs.append(chosen)
 
     if not selected_pairs and fallback_best is not None:
         selected_pairs.append(fallback_best)
@@ -705,12 +909,22 @@ def propose_model(
     *,
     proposal_id: str | None = None,
     created_at: str | None = None,
+    pack: str | None = None,
+    max_lag: int = 3,
 ) -> dict[str, Any]:
     """Generate a deterministic causal proposal and gap report from imported evidence."""
     # 1. Resolve evidence rows
     raw_rows: list[dict[str, Any]] = []
     if isinstance(evidence_input, (str, Path)):
         path = Path(evidence_input)
+        sibling_claims: dict[str, dict[str, Any]] = {}
+        sibling_claims_path = path.with_name("causal-claims.json")
+        if sibling_claims_path.is_file():
+            sib_data, sib_issues = load_json_secure(sibling_claims_path)
+            if not sib_issues and isinstance(sib_data, dict):
+                for item in sib_data.get("claims") or []:
+                    if isinstance(item, dict) and isinstance(item.get("claim_id"), str):
+                        sibling_claims[item["claim_id"]] = item
         if path.suffix.lower() == ".csv":
             import_res = import_d_research_ledger(path)
             if import_res.get("ok") and isinstance(import_res.get("evidence_rows"), list):
@@ -724,12 +938,22 @@ def propose_model(
                     if "claim" in fieldnames:
                         raw_rows = csv_rows
                     else:
-                        wide_rows = _ingest_wide_timeseries_csv(csv_rows, ordered_fields)
+                        wide_rows = _ingest_wide_timeseries_csv(
+                            csv_rows, ordered_fields, max_lag=max_lag
+                        )
                         if wide_rows is None:
                             raise ValueError(
                                 f"CSV ledger must match D-Research/Aleph schema, contain a 'claim' column, or be a wide numeric time-series: {import_res.get('issues')}"
                             )
                         raw_rows = wide_rows
+            if sibling_claims and raw_rows:
+                for row in raw_rows:
+                    cid = str(row.get("claim_id") or "")
+                    sib = sibling_claims.get(cid)
+                    if sib:
+                        for key in ("source_factor", "target_factor", "sign", "lag", "unit"):
+                            if key in sib and not row.get(key):
+                                row["lag_ticks" if key == "lag" else key] = sib[key]
         elif path.suffix.lower() == ".jsonl":
             rows, jsonl_issues = load_jsonl_secure(path)
             if jsonl_issues:
@@ -740,18 +964,40 @@ def propose_model(
             if isinstance(data, list):
                 raw_rows = data
             elif isinstance(data, dict):
-                candidate_rows = data.get("evidence_rows", data.get("records", []))
+                candidate_rows = data.get("evidence_rows", data.get("records", data.get("claims", [])))
                 if not isinstance(candidate_rows, list):
                     raise ValueError("Evidence rows must be a JSON array")
                 raw_rows = [item for item in candidate_rows if isinstance(item, dict)]
     else:
         raw_rows = evidence_input
 
-    # Filter strictly to record_type == "claim" (P3.A02)
-    claim_rows = [
+    ontology = _load_pack_ontology(pack)
+
+    # Filter strictly to record_type == "claim" (P3.A02) and expand multi-clause chains
+    raw_claim_rows = [
         row for row in raw_rows
         if str(row.get("record_type", "claim")).strip().lower() == "claim"
     ]
+    claim_rows: list[dict[str, Any]] = []
+    for row in raw_claim_rows:
+        claim_text = str(row.get("claim") or "")
+        has_structured = bool(
+            row.get("source_factor")
+            or row.get("subject")
+            or row.get("cause")
+            or row.get("source")
+            or _parse_notes_causal_metadata(str(row.get("notes") or "")).get("source_factor")
+        )
+        sub_claims = [claim_text] if has_structured else _split_causal_chain(claim_text)
+        if len(sub_claims) <= 1:
+            claim_rows.append(row)
+        else:
+            base_cid = str(row.get("claim_id") or row.get("evidence_id") or f"claim:{len(claim_rows)+1}")
+            for sub_idx, sub_text in enumerate(sub_claims, start=1):
+                cloned = dict(row)
+                cloned["claim_id"] = f"{base_cid}:step{sub_idx}"
+                cloned["claim"] = sub_text
+                claim_rows.append(cloned)
 
     # Calculate deterministic evidence_hash
     evidence_canonical_bytes = canonical_json_bytes(
@@ -794,25 +1040,40 @@ def propose_model(
             continue
         source_name, raw_source_name = _compact_factor_phrase(source_name)
         target_name, raw_target_name = _compact_factor_phrase(target_name)
-        source_slug = _slugify(source_name)
-        target_slug = _slugify(target_name)
-
-        source_id = f"factor:{source_slug}"
-        target_id = f"factor:{target_slug}"
+        src_pack_var = _resolve_ontology_variable(source_name, ontology)
+        tgt_pack_var = _resolve_ontology_variable(target_name, ontology)
+        if src_pack_var is not None:
+            source_id = str(src_pack_var["id"])
+            source_slug = _slugify(source_id)
+            if isinstance(src_pack_var.get("name"), str) and src_pack_var["name"].strip():
+                source_name = src_pack_var["name"].strip()
+        else:
+            source_slug = _slugify(source_name)
+            source_id = f"factor:{source_slug}"
+        if tgt_pack_var is not None:
+            target_id = str(tgt_pack_var["id"])
+            target_slug = _slugify(target_id)
+            if isinstance(tgt_pack_var.get("name"), str) and tgt_pack_var["name"].strip():
+                target_name = tgt_pack_var["name"].strip()
+        else:
+            target_slug = _slugify(target_name)
+            target_id = f"factor:{target_slug}"
         edge_id = f"causal:{source_slug}-to-{target_slug}"
 
         # Register or update candidate nodes
-        for node_id, node_name, raw_node_name in [
-            (source_id, source_name, raw_source_name),
-            (target_id, target_name, raw_target_name),
+        for node_id, node_name, raw_node_name, pack_var in [
+            (source_id, source_name, raw_source_name, src_pack_var),
+            (target_id, target_name, raw_target_name, tgt_pack_var),
         ]:
             if node_id not in nodes_by_id:
                 scale = _classify_scale(node_name)
-                unit = _detect_unit(combined_text)
+                unit = _detect_unit(combined_text) or (str(pack_var["unit"]) if isinstance(pack_var, dict) and pack_var.get("unit") else "")
                 measurements = row.get("node_measurements", {})
                 candidate_measurement = measurements.get(node_id, measurements.get(node_name, {})) if isinstance(measurements, dict) else {}
                 measurement: dict[str, Any] = candidate_measurement if isinstance(candidate_measurement, dict) else {}
                 baseline_val = measurement.get("baseline")
+                if baseline_val is None and isinstance(pack_var, dict) and _finite_number(pack_var.get("baseline")):
+                    baseline_val = float(pack_var["baseline"])
                 node_status = "inference"
                 if not _finite_number(baseline_val):
                     baseline_val = None
@@ -884,9 +1145,10 @@ def propose_model(
                 if evidence_id not in nodes_by_id[node_id]["evidence_ids"]:
                     nodes_by_id[node_id]["evidence_ids"].append(evidence_id)
 
-        # Mechanism extraction (structured field preferred over text regex)
+        # Mechanism and lag extraction (structured field and notes preferred over text regex)
+        notes_meta_row = _parse_notes_causal_metadata(str(row.get("notes") or ""))
         mechanism: str | None = None
-        raw_mech = row.get("mechanism")
+        raw_mech = row.get("mechanism") or notes_meta_row.get("mechanism")
         if isinstance(raw_mech, str) and raw_mech.strip():
             mechanism = raw_mech.strip()
         else:
@@ -894,9 +1156,8 @@ def propose_model(
             if mech_match:
                 mechanism = mech_match.group(1).strip()
 
-        # Lag extraction (structured field preferred over text regex)
         lag_ticks: int | None = None
-        raw_lag = row.get("lag_ticks")
+        raw_lag = row.get("lag_ticks", notes_meta_row.get("lag_ticks"))
         if isinstance(raw_lag, int) and not isinstance(raw_lag, bool) and raw_lag >= 0:
             lag_ticks = int(raw_lag)
         else:

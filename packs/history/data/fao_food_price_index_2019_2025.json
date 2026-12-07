@@ -1,0 +1,33 @@
+{
+  "source": "FAO Food Price Index (2014-2016=100) Nominal & Real Annual Series",
+  "series": [
+    {
+      "year": 2019,
+      "nominal": 95.1
+    },
+    {
+      "year": 2020,
+      "nominal": 98.1
+    },
+    {
+      "year": 2021,
+      "nominal": 125.7
+    },
+    {
+      "year": 2022,
+      "nominal": 144.5
+    },
+    {
+      "year": 2023,
+      "nominal": 124.5
+    },
+    {
+      "year": 2024,
+      "nominal": 122.0
+    },
+    {
+      "year": 2025,
+      "nominal": 127.2
+    }
+  ]
+}
