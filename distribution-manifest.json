@@ -3,9 +3,19 @@
   "package_version": "2.13.0",
   "algorithm": "sha256",
   "self_excluded": "distribution-manifest.json",
-  "file_count": 660,
-  "tree_sha256": "b5f3a5e8ede3f248092c38e374378c424106e40f22a8ec94e80b43813b63bc61",
+  "file_count": 664,
+  "tree_sha256": "72cf4e56cfd286c2f3ace8a92720e76e366a48193d4842d9f472244d9da28b08",
   "files": [
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.md",
+      "sha256": "876c0319d93c90bf6ee074dd16d0a7451c7a16524a2e4d33e050f5832adaf942",
+      "size": 868
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.md",
+      "sha256": "938a1b052cf170db72c8b337a9ba948bb4e6c6706736984d0c607a85867aa20d",
+      "size": 712
+    },
     {
       "path": ".github/release-notes/v2.0.1.md",
       "sha256": "162aa06e59960a38637a93e9dbbd6fe3cea8f76244720ec179470122f71701a5",
@@ -133,8 +143,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "e05cfe31e465d8c3cb4dfced6ef0d681b47598449e906de4344010c6921f414c",
-      "size": 59212
+      "sha256": "03ce7a5e2845ea8ca7148763a862b975bc408b21ed109c0b08637680ed614bc4",
+      "size": 65923
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "sha256": "885cc0a28478fa2499ec0078f26602dfc386df9317c666feb515237a25aa9c58",
+      "size": 2176
     },
     {
       "path": "LICENSE",
@@ -143,13 +158,18 @@
     },
     {
       "path": "README.md",
-      "sha256": "ecf3de81782bfd961956bce38be17cb6625a9ece1e60f9f4c1a0b50a32eb265c",
-      "size": 18761
+      "sha256": "9a7324e5c7f540a88d92a14be7774b611005ada064259d8594a4321245b632f4",
+      "size": 17273
     },
     {
       "path": "README.vi.md",
-      "sha256": "59a61858c3b1b1451664f306319ebbf2258af6f19df7716552e0140566316d06",
-      "size": 19175
+      "sha256": "f9f0188776aa0d172ec9310610ce038f9fc33b78b2718b82ec4310e42df0a0f6",
+      "size": 17887
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "2ed2fde814b7b70dceaaa1cfaa014bc158ba71c90cbd7a84b3fcca76e4920cd7",
+      "size": 1525
     },
     {
       "path": "SKILL.md",

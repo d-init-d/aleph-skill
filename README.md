@@ -2,21 +2,46 @@
 
 ![Aleph — timelines, causality, and scenarios branching from a change point](https://raw.githubusercontent.com/d-init-d/aleph-skill/160c096a93f58e16eb7eb64001fe9f0c613c40c7/docs/assets/aleph-readme.png)
 
-> **v2.13.0** · Bundles the locked D Research 3.11.0 runtime, derived from its signed, independently verified upstream source release. Install the versioned archive from [GitHub Releases](https://github.com/d-init-d/aleph-skill/releases) and verify its SHA-256 and provenance.
+[![CI](https://github.com/d-init-d/aleph-skill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/d-init-d/aleph-skill/actions/workflows/ci.yml)
+[![Latest stable release](https://img.shields.io/github/v/release/d-init-d/aleph-skill?sort=semver)](https://github.com/d-init-d/aleph-skill/releases/latest)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 
-**Evidence-grounded timeline simulation for agents that need to reason from one change point across counterfactual pasts, alternate presents, and branching futures.**
+**Explore how one decision could change a timeline. Follow each branch back to its evidence, assumptions and causal links.**
 
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![Release](https://img.shields.io/github/v/release/d-init-d/aleph-skill?sort=semver)](https://github.com/d-init-d/aleph-skill/releases)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-portable-6f42c1)](https://agentskills.io/)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
-[![Self-test](https://img.shields.io/badge/self--test-npm%20run%20self--test-brightgreen)](#verification)
+[Tiếng Việt](README.vi.md) · [v2.13.0](https://github.com/d-init-d/aleph-skill/releases/tag/v2.13.0) · [Changelog](CHANGELOG.md) · [Contribute](https://github.com/d-init-d/aleph-skill/blob/main/CONTRIBUTING.md) · [Security](https://github.com/d-init-d/aleph-skill/blob/main/SECURITY.md)
 
-Vietnamese overview: [README.vi.md](README.vi.md)
+Source available for non-commercial use with attribution · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
 
-> Aleph Skill turns a “what if?” into an auditable scenario model: evidence becomes typed causal structure, executable traces, and alternative timelines with explicit uncertainty and calibrated likelihood only when justified.
+## Quick start
 
-It has one host-neutral core and a 16-ID adapter registry: 12 native skill targets, one generated Continue project rule, and three declarative external profiles for Grok Build, Aider, and generic CLIs.
+Download `aleph-skill-runtime-v2.13.0.zip` and `SHA256SUMS.txt` from [the release](https://github.com/d-init-d/aleph-skill/releases/tag/v2.13.0). In a fresh project directory with both files, run this Bash example on Linux with Python 3.10+ and `unzip`. The archive includes D Research 3.11.0. Install only the outer Aleph skill.
+
+```bash
+set -eu
+grep '  aleph-skill-runtime-v2\.13\.0\.zip$' SHA256SUMS.txt | sha256sum -c -
+mkdir -p .agents/skills
+test ! -e .agents/skills/aleph-skill
+unzip -q aleph-skill-runtime-v2.13.0.zip -d .agents/skills
+export ALEPH_SKILL_ROOT="$(cd .agents/skills/aleph-skill && pwd)"
+python3 "$ALEPH_SKILL_ROOT/scripts/lock_bundled_component.py" --root "$ALEPH_SKILL_ROOT"
+python3 "$ALEPH_SKILL_ROOT/scripts/run_pipeline.py" --self-test
+```
+
+The component check verifies 258 bundled files against the component lock. The offline demo runs two synthetic scenarios in temporary workspaces. Look for `"self_test": "ok"` and `"stages": 9` in the final JSON result.
+
+### Reading a scenario
+
+The first scenario models a policy rate change and its effect on the output gap. The JSON output lists the files produced during the run. In a saved workspace, use them to answer three questions.
+
+| Question | Where to look |
+| --- | --- |
+| Why would the effect occur? | `edges.json` records the proposed mechanism and lag. |
+| When did the effect reach the outcome? | `execution-trace.json` records the simulated steps. |
+| Which outcomes deserve a closer look? | `branch-ledger.json` records branch weights. Uncalibrated weights rank scenarios and do not give probabilities. |
+
+The self-test removes its temporary files. For your own run, start with the [example prompt](#example-prompt). See [installation](#install) for Windows and other hosts.
+
+Aleph supports 16 adapter profiles across one shared core. These include 12 native skill targets, a generated Continue rule and external profiles for Grok Build, Aider and generic CLIs.
 
 ## At a glance
 
@@ -52,12 +77,7 @@ An agent reads `SKILL.md` as the entry point, then loads only the reference file
 
 From **2.1.0**, [D Research](https://github.com/d-init-d/d-research-skill) is **bundled** as a locked internal component (`aleph-component://d-research` under `components/d-research/`). Hosts install only `aleph-skill`; nested D Research is not a second skill. Research runs through `scripts/research_gateway.py` with a browser → host-browser → fetch → search → blocker capability ladder. Optional Node/Playwright/browser binaries are not shipped and are not auto-installed. If capabilities are missing, Aleph builds a provenance-rich evidence map with host tools or emits structured blockers, caps assurance at `limited`, and never fabricates a signed ledger. See `THIRD_PARTY_NOTICES.md` and `component-lock.json`.
 
-
-Release history — Aleph **2.12.0** bundles upstream-attested D Research `3.10.0` and delivers full multi-agent + causal-research upgrades: upgrades `auto_causal_inducer.py` with structured `notes`/`causal-claims.json` ingestion, `_split_causal_chain()`, EN↔VI domain-pack ontology mapping (`--pack`), and multi-lag cross-correlation + partial-correlation confounder pruning (`--max-lag`); adds the sensitivity × uncertainty active research feedback loop (`scripts/active_research_feedback.py`, `run_pipeline.py --emit-research-feedback`) alongside E2E CSV ledger hydration in `run_pipeline.py`; adds bilingual EN/VI ontologies across all 7 domain packs, promotes `packs/climate` to `calibrated` (`30` OOS NOAA/NASA monthly hindcasts beating persistence baseline MAE), and promotes `technology`, `policy`, `geopolitics`, `healthcare`, and `history` to `validated`; and adds `antigravity` + `gemini-task` host adapters alongside expanded gateway secret allowlists (`TAVILY_API_KEY`, `SERPER_API_KEY`, `GITHUB_TOKEN`, `GEMINI_API_KEY`) — building on `2.11.0` and `2.10.0`.
-
-Aleph **2.11.0** bundles upstream-attested D Research `3.9.0` (`249` locked runtime files) and resolves edge-case execution, roleplay, repair, and validation traps uncovered by end-to-end audits: selects valid non-zero Monte Carlo representative runs and handles 100% unresolved mass cleanly in `execution-trace.json`, stops `auto_causal_inducer.py --into-initialized` from overwriting existing simulation traces/models, includes `stochastic_shocks` cleanly in `run_sensitivity.py`, supports standalone assumption-only roleplay receipt chains in `quality.py` alongside `ALEPH_RECEIPT_KEY`/`D_RESEARCH_LEDGER_KEY` env fallback, enables ISO-8601 durations and normalized specs in `interactive_roleplay.py`, hardens `repair_model_schema.py` (reversed bounds, unprefixed gate targets, negative/string ticks, elasticity warnings), stops negated `"calibrated probability"` disclaimers from triggering false contradictions, aligns `privacy_intake` severity, and updates `SKILL.md` and references — building on `2.10.0` and `2.9.0`.
-
-Aleph **2.10.0** hardens the numerical engine and LLM model ingestion pipeline from empirical dual-isolated benchmarks: fixes `gate_multiplier` execution-trace validation across gated causal graphs and replay verification, adds `--regenerate-trace`, `--sync-manifest-mode`, and `--forecast-steps` to `scripts/run_simulation.py`, computes per-tick Monte Carlo `trajectory_quantiles` (`p05`/`p10`/`p50`/`p90`/`p95` fan charts), supports state-dependent endogenous `stochastic_shocks` (`gate` and `hazard_driver`) with verified `computational_model` hashing, resolves zero ISO durations (`P0M`/`P0W`/`P0Y`) and `change_point` double-injection safeguards, completes `scripts/repair_model_schema.py` edge/gate/intervention/shock/missing-target repair, and ships `--from-llm-json` + `--finalize` in `scripts/run_pipeline.py` — building on `2.9.0`'s D Research `3.8.0` bundle, equilibrium `retention_mode: "baseline"`, node `inertia`, and calibrated `packs/economics`.
+See the [changelog](CHANGELOG.md) for version history.
 
 External-CLI profiles describe version probes, bootstrap instructions, capability boundaries, isolation requirements, and receipt expectations. Installing one does not create subagents, tool isolation, or orchestration by itself; the selected host or wrapper must implement and attest those controls.
 
@@ -110,7 +130,7 @@ aleph-skill/
 
 ## Install
 
-Clone the repository:
+For development or full-package checks, clone the repository. For everyday use, follow the [runtime quick start](#quick-start).
 
 ```powershell
 git clone https://github.com/d-init-d/aleph-skill.git
@@ -161,7 +181,7 @@ Supported install locations:
 
 ## Verification
 
-When upgrading an existing 2.0.0 workspace, keep an untouched backup and run draft validation first. Aleph 2.11.0 keeps `schema_version: 2.0.0` as the write default, offers schema `2.1.0` as an explicit sibling-only upgrade, writes `formula_version: 2.2.0` for new numerical workspaces, and can still replay formula `2.1.0` and `2.0.0` artifacts bit-for-bit. Version-bound numerical, component, likelihood, provenance, research-import, and sealed-roleplay receipts may require regeneration before final validation succeeds. For a workspace that still stores an absolute D Research path, run `python3 "<ALEPH_SKILL_ROOT>/scripts/migrate_workspace.py" --source <workspace> --bind-bundled-d-research --check`, inspect the byte-equivalence report, then repeat without `--check`. Do not use the 1.x schema migrator or hand-edit hashes or formula identifiers.
+When upgrading an existing 2.0.0 workspace, keep an untouched backup and run draft validation first. Aleph keeps `schema_version: 2.0.0` as the write default, offers schema `2.1.0` as an explicit sibling-only upgrade, writes `formula_version: 2.2.0` for new numerical workspaces, and can still replay formula `2.1.0` and `2.0.0` artifacts bit-for-bit. Version-bound numerical, component, likelihood, provenance, research-import, and sealed-roleplay receipts may require regeneration before final validation succeeds. For a workspace that still stores an absolute D Research path, run `python3 "<ALEPH_SKILL_ROOT>/scripts/migrate_workspace.py" --source <workspace> --bind-bundled-d-research --check`, inspect the byte-equivalence report, then repeat without `--check`. Do not use the 1.x schema migrator or hand-edit hashes or formula identifiers.
 
 Run the local release gate:
 
