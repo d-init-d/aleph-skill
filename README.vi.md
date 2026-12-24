@@ -1,16 +1,45 @@
 # Aleph Skill
 
-> **v2.13.0** · Nhúng runtime D Research 3.11.0 đã khóa, được tái tạo từ bản nguồn upstream có chữ ký và đã xác minh độc lập. Tải gói theo phiên bản từ [GitHub Releases](https://github.com/d-init-d/aleph-skill/releases), kiểm tra SHA-256 và nguồn gốc gói trước khi cài.
+![Aleph — timelines, causality, and scenarios branching from a change point](https://raw.githubusercontent.com/d-init-d/aleph-skill/160c096a93f58e16eb7eb64001fe9f0c613c40c7/docs/assets/aleph-readme.png)
 
-**Bộ mô phỏng dòng thời gian dựa trên chứng cứ cho mọi AI CLI/IDE: từ một điểm thay đổi, dựng quá khứ phản thực, hiện tại thay thế và các tương lai có định lượng bất định.**
+[![CI](https://github.com/d-init-d/aleph-skill/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/d-init-d/aleph-skill/actions/workflows/ci.yml)
+[![Latest stable release](https://img.shields.io/github/v/release/d-init-d/aleph-skill?sort=semver)](https://github.com/d-init-d/aleph-skill/releases/latest)
+[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](LICENSE)
 
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
-[![Release](https://img.shields.io/github/v/release/d-init-d/aleph-skill?sort=semver)](https://github.com/d-init-d/aleph-skill/releases)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-portable-6f42c1)](https://agentskills.io/)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://www.python.org/)
-[![Self-test](https://img.shields.io/badge/self--test-npm%20run%20self--test-brightgreen)](README.md#verification)
+**Khám phá cách một quyết định có thể làm thay đổi diễn biến sự kiện. Theo dõi từng nhánh kịch bản về đến bằng chứng, giả định và quan hệ nhân quả.**
 
-Aleph Skill biến câu hỏi “nếu như?” thành mô hình có thể kiểm toán: chứng cứ tạo thành cấu trúc nhân quả có kiểu, trace có thể replay và nhiều timeline với chế độ likelihood được khai báo rõ.
+[English](README.md) · [v2.13.0](https://github.com/d-init-d/aleph-skill/releases/tag/v2.13.0) · [Thay đổi](CHANGELOG.md) · [Đóng góp](https://github.com/d-init-d/aleph-skill/blob/main/CONTRIBUTING.md) · [Bảo mật](https://github.com/d-init-d/aleph-skill/blob/main/SECURITY.md)
+
+Mã nguồn được cung cấp cho mục đích phi thương mại, cần ghi công · [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+
+## Bắt đầu nhanh
+
+Tải `aleph-skill-runtime-v2.13.0.zip` và `SHA256SUMS.txt` từ [trang phát hành](https://github.com/d-init-d/aleph-skill/releases/tag/v2.13.0). Đặt hai tệp trong thư mục dự án mới rồi chạy bằng Bash trên Linux với Python 3.10+ và `unzip`. Gói đã tích hợp D Research 3.11.0. Chỉ cài skill Aleph ở thư mục ngoài.
+
+```bash
+set -eu
+grep '  aleph-skill-runtime-v2\.13\.0\.zip$' SHA256SUMS.txt | sha256sum -c -
+mkdir -p .agents/skills
+test ! -e .agents/skills/aleph-skill
+unzip -q aleph-skill-runtime-v2.13.0.zip -d .agents/skills
+export ALEPH_SKILL_ROOT="$(cd .agents/skills/aleph-skill && pwd)"
+python3 "$ALEPH_SKILL_ROOT/scripts/lock_bundled_component.py" --root "$ALEPH_SKILL_ROOT"
+python3 "$ALEPH_SKILL_ROOT/scripts/run_pipeline.py" --self-test
+```
+
+Lệnh kiểm tra thành phần đối chiếu 258 tệp với bản khóa thành phần. Lệnh cuối chạy hai kịch bản giả lập ngoại tuyến trong thư mục tạm. Kết quả chứa `"self_test": "ok"` và `"stages": 9`.
+
+### Đọc kết quả mô phỏng
+
+Kịch bản đầu mô phỏng ảnh hưởng của thay đổi lãi suất điều hành lên chênh lệch sản lượng. Kết quả JSON liệt kê các tệp đã tạo. Với dự án được lưu lại, bạn có thể tra cứu như sau.
+
+| Câu hỏi | Tệp cần xem |
+| --- | --- |
+| Vì sao có tác động? | `edges.json` ghi cơ chế giả định và độ trễ. |
+| Khi nào tác động xuất hiện? | `execution-trace.json` ghi diễn biến từng bước. |
+| Nhánh nào cần xem kỹ hơn? | `branch-ledger.json` ghi trọng số. Khi chưa hiệu chuẩn, trọng số chỉ dùng để xếp hạng và không biểu thị xác suất. |
+
+Bài kiểm tra tự dọn thư mục tạm. Dùng [prompt mẫu](#prompt-mẫu) cho dự án của bạn. Xem [cài đặt](#cài-đặt) cho Windows và các môi trường khác.
 
 Aleph có một core dùng chung, trung lập với host và registry gồm 16 adapter ID: 12 target skill native, một project rule Continue được sinh tự động và ba profile ngoài dạng hợp đồng cho Grok Build, Aider cùng CLI tùy biến.
 
@@ -48,12 +77,7 @@ Agent đọc `SKILL.md` làm điểm vào, sau đó chỉ tải các reference v
 
 Từ **2.1.0**, [D Research](https://github.com/d-init-d/d-research-skill) được nhúng thành component nội bộ có khóa digest tại `aleph-component://d-research`. Host chỉ cần cài và nạp `aleph-skill`; mọi lời gọi nghiên cứu đi qua `scripts/research_gateway.py`, không cần cài skill D Research thứ hai. Aleph không đóng gói `node_modules`, Chromium hoặc thông tin xác thực và không tự cài chúng. Khi thiếu capability, gateway hạ cấp theo chuỗi browser → host browser → fetch → search → structured blocker; fallback dùng công cụ hợp pháp của host bị giới hạn ở assurance `limited` và không được giả lập ledger có chữ ký hoặc import receipt.
 
-
-Lịch sử phiên bản — Aleph **2.12.0** nhúng D Research `3.10.0` đã chứng thực upstream và nâng cấp đồng bộ quy nạp nhân quả lẫn đóng vòng nghiên cứu: nâng cấp `auto_causal_inducer.py` hỗ trợ tag `notes` + `causal-claims.json`, tách chuỗi đa mệnh đề `_split_causal_chain()`, ánh xạ ontology song ngữ EN/VI theo Domain Pack (`--pack`), quét đa độ trễ (`--max-lag`) kèm loại nhiễu tương quan riêng phần; thêm vòng phản hồi nghiên cứu theo độ nhạy × bất định (`scripts/active_research_feedback.py`, `run_pipeline.py --emit-research-feedback`) cùng hydrate đồ thị CSV E2E trong `run_pipeline.py`; bổ sung ontology song ngữ EN/VI cho cả 7 Domain Pack, nâng hạng `packs/climate` lên `calibrated` (`30` ca hindcast NOAA/NASA ngoài mẫu vượt baseline persistence) và `technology`/`policy`/`geopolitics`/`healthcare`/`history` lên `validated`; đồng thời thêm adapter `antigravity` + `gemini-task` cùng allowlist biến môi trường gateway mới (`TAVILY_API_KEY`, `SERPER_API_KEY`, `GITHUB_TOKEN`, `GEMINI_API_KEY`) — trên nền `2.11.0` và `2.10.0`.
-
-Aleph **2.11.0** nhúng D Research `3.9.0` đã chứng thực upstream (`249` file runtime) và xử lý hàng loạt điểm nghẽn biên phát hiện khi kiểm toán đầu-cuối: chọn đúng `run_id` Monte Carlo hợp lệ khi `run:0` thất bại và xử lý sạch trường hợp 100% `unresolved_mass`, chặn `auto_causal_inducer.py --into-initialized` ghi đè trace/model hiện hữu, đồng bộ `stochastic_shocks` vào `run_sensitivity.py`, hỗ trợ chuỗi receipt roleplay cho tác nhân `assumption`/`fictional` trong `quality.py` cùng cơ chế đọc `ALEPH_RECEIPT_KEY`/`D_RESEARCH_LEDGER_KEY` từ môi trường, hỗ trợ ISO-8601 duration và spec chuẩn hóa trong `interactive_roleplay.py`, tăng cường `repair_model_schema.py` (đảo `bounds` ngược, chuẩn hóa gate node thiếu tiền tố, ép kiểu/kẹp tick âm, cảnh báo `elasticity`), loại bỏ cảnh báo giả khi báo cáo phủ định `"calibrated probability"`, đồng bộ mức độ `privacy_intake`, và cập nhật `SKILL.md` cùng tài liệu tham chiếu — trên nền `2.10.0` và `2.9.0`.
-
-Aleph **2.10.0** gia cố toàn diện engine số và pipeline tiếp nhận mô hình từ LLM dựa trên kiểm chuẩn cô lập kép (0 Internet, 0 rò rỉ dữ liệu hậu cutoff): vá lỗi khóa `gate_multiplier` khi kiểm định `execution-trace.json`, thêm `--regenerate-trace`, `--sync-manifest-mode` và `--forecast-steps` cho `scripts/run_simulation.py`, xuất quạt bất định Monte Carlo theo từng tick `trajectory_quantiles` (`p05`/`p10`/`p50`/`p90`/`p95`), hỗ trợ cú sốc nội sinh phụ thuộc trạng thái (`gate` và `hazard_driver` trong `stochastic_shocks`) kèm băm `computational_model` hợp lệ, chuẩn hóa ISO duration bằng 0 (`P0M`/`P0W`/`P0Y`) và chặn tiêm trùng `manifest.change_point`, hoàn thiện `scripts/repair_model_schema.py` cho cạnh/gate/can thiệp/sốc/node thiếu, cùng luồng một lệnh `--from-llm-json` và `--finalize` trong `scripts/run_pipeline.py` — trên nền `2.9.0` (D Research `3.8.0`, `retention_mode: "baseline"`, `inertia` và `packs/economics` đã hiệu chuẩn).
+Xem [nhật ký thay đổi](CHANGELOG.md) để tra cứu từng phiên bản.
 
 Profile cho CLI ngoài chỉ mô tả probe phiên bản, bootstrap, ranh giới capability, yêu cầu cô lập và receipt. Việc cài profile không tự tạo subagent, tool isolation hay orchestration; host hoặc wrapper phải triển khai và xác nhận các kiểm soát đó.
 
@@ -106,6 +130,8 @@ aleph-skill/
 
 ## Cài đặt
 
+Để phát triển hoặc kiểm tra gói đầy đủ, sao chép kho mã như sau. Để sử dụng thường ngày, xem [bắt đầu nhanh](#bắt-đầu-nhanh).
+
 ```powershell
 git clone https://github.com/d-init-d/aleph-skill.git
 $env:ALEPH_SKILL_ROOT = (Resolve-Path ".\aleph-skill").Path
@@ -155,7 +181,7 @@ Các vị trí cài đặt được hỗ trợ:
 
 ## Kiểm tra
 
-Khi nâng một workspace 2.0.0 hiện có, hãy giữ nguyên một bản sao lưu và chạy validation ở chế độ draft trước. Aleph 2.11.0 vẫn dùng `schema_version: 2.0.0` làm mặc định ghi, cung cấp schema `2.1.0` qua thao tác nâng cấp sibling-only tường minh, ghi `formula_version: 2.2.0` cho workspace số mới và vẫn replay nguyên vẹn artifact công thức `2.1.0` và `2.0.0`. Receipt gắn version cho numerical model, component, likelihood, provenance, research import và sealed roleplay có thể cần được tạo lại trước khi final validation đạt. Với workspace còn lưu đường dẫn D Research tuyệt đối, chạy `python3 "<ALEPH_SKILL_ROOT>/scripts/migrate_workspace.py" --source <workspace> --bind-bundled-d-research --check`, xem báo cáo tương thích byte, rồi chạy lại không có `--check`. Không dùng migrator 1.x hoặc sửa hash hay formula identifier bằng tay.
+Khi nâng một workspace 2.0.0 hiện có, hãy giữ nguyên một bản sao lưu và chạy validation ở chế độ draft trước. Aleph vẫn dùng `schema_version: 2.0.0` làm mặc định ghi, cung cấp schema `2.1.0` qua thao tác nâng cấp sibling-only tường minh, ghi `formula_version: 2.2.0` cho workspace số mới và vẫn replay nguyên vẹn artifact công thức `2.1.0` và `2.0.0`. Receipt gắn version cho numerical model, component, likelihood, provenance, research import và sealed roleplay có thể cần được tạo lại trước khi final validation đạt. Với workspace còn lưu đường dẫn D Research tuyệt đối, chạy `python3 "<ALEPH_SKILL_ROOT>/scripts/migrate_workspace.py" --source <workspace> --bind-bundled-d-research --check`, xem báo cáo tương thích byte, rồi chạy lại không có `--check`. Không dùng migrator 1.x hoặc sửa hash hay formula identifier bằng tay.
 
 ```powershell
 python "$env:ALEPH_SKILL_ROOT\scripts\validate_skill_package.py" "$env:ALEPH_SKILL_ROOT"
