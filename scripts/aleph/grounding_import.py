@@ -40,13 +40,22 @@ def _digest(data: bytes) -> str:
 
 
 def _rel(root: Path, path: Path) -> str:
-    # Lexical relative path first; a resolved symlink cannot launder a path.
+    # Check the original path before canonicalization: resolving an artifact
+    # must never hide a symlink/reparse point or parent traversal. Ordinary OS
+    # spelling aliases (macOS /var, Windows short names) can differ from the
+    # canonical grounding root even when they identify the same real file.
+    if ".." in path.parts:
+        raise ValueError("C01 source contains parent traversal")
     if path_contains_link_or_reparse(path):
         raise ValueError("C01 source contains a symlink/reparse point")
     try:
-        return path.absolute().relative_to(root).as_posix()
-    except ValueError as exc:
+        relative = path.resolve(strict=True).relative_to(root.resolve(strict=True)).as_posix()
+    except (OSError, ValueError) as exc:
         raise ValueError("C01 source is outside grounding workspace") from exc
+    # Keep the existing relative artifact contract after path normalization.
+    if validate_relative_artifact_path(relative) or "\\" in relative:
+        raise ValueError("invalid C01 source relative path")
+    return relative
 
 
 def _checked(root: Path, rel: str) -> Path:
@@ -120,7 +129,7 @@ def _claim_mapping(imported: dict[str, Any]) -> list[dict[str, Any]]:
 
 def grounding_source_root(ledger: Path, workspace: Path | None) -> Path:
     root = (workspace if workspace is not None else ledger.absolute().parent)
-    if not root.is_dir() or path_contains_link_or_reparse(root):
+    if ".." in root.parts or not root.is_dir() or path_contains_link_or_reparse(root):
         raise ValueError("unsafe C01 grounding workspace")
     return root.resolve()
 

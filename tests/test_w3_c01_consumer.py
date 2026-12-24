@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 from aleph.auto_causal import propose_model  # noqa: E402
+from aleph.grounding_import import _rel, grounding_source_root  # noqa: E402
 from aleph.import_ledger import (  # noqa: E402
     D_RESEARCH_SIGNATURE_VERSION,
     FIELDS_LEGACY,
@@ -117,6 +118,31 @@ class C01ConsumerTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.out = self.root / "out"
         self.out.mkdir()
+
+    def test_source_path_spelling_normalizes_but_retains_containment(self):
+        ledger = make_source(self.root / "src")
+        # On native macOS or Windows the temporary-directory spelling may
+        # differ from resolve() (system root aliases or Windows short names).
+        root = grounding_source_root(ledger, None)
+        self.assertEqual(_rel(root, ledger), ledger.name)
+        self.assertEqual(_rel(root, ledger.resolve()), ledger.name)
+        outside = self.root / "outside.csv"
+        outside.write_bytes(ledger.read_bytes())
+        with self.assertRaisesRegex(ValueError, "outside grounding workspace"):
+            _rel(root, outside)
+        with self.assertRaisesRegex(ValueError, "parent traversal"):
+            _rel(root, ledger.parent / "evidence" / ".." / ledger.name)
+
+    def test_source_file_symlink_inside_workspace_is_rejected(self):
+        ledger = make_source(self.root / "src")
+        link = ledger.parent / "alias.csv"
+        try:
+            link.symlink_to(ledger)
+        except OSError as exc:
+            self.skipTest(str(exc))
+        root = grounding_source_root(ledger, None)
+        with self.assertRaisesRegex(ValueError, "symlink/reparse point"):
+            _rel(root, link)
 
     def test_canonical_alias_duplicate_fail_before_outputs(self):
         ledger = make_source(self.root / "src", bound=False, duplicate=True)
