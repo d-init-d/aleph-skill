@@ -463,8 +463,18 @@
     "lag_unit": {
       "enum": [
         "ticks",
-        "days"
+        "days",
+        "weeks",
+        "months",
+        "quarters",
+        "years"
       ]
+    },
+    "lag_duration": {
+      "type": "string"
+    },
+    "lag_conversion_policy": {
+      "type": "string"
     },
     "gate": {
       "type": "object",

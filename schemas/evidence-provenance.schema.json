@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aleph.local/schemas/2.0/evidence-provenance.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "status", "ledger_sha256", "grounding_sha256", "ledger_path", "grounding_path", "verifier_version", "claim_mappings", "source_files"],
+  "properties": {
+    "contract_version": {"const": "aleph.evidence-provenance/v1"},
+    "status": {"enum": ["verified", "legacy_unverified"]},
+    "ledger_sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "grounding_sha256": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+    "ledger_path": {"type": ["string", "null"]},
+    "grounding_path": {"type": ["string", "null"]},
+    "verifier_version": {"type": ["string", "null"]},
+    "claim_mappings": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["claim_id", "evidence_id", "binding_id"], "properties": {"claim_id": {"type": "string", "minLength": 1}, "evidence_id": {"type": "string", "minLength": 1}, "binding_id": {"type": ["string", "null"]}}}},
+    "source_files": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "sha256"], "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}}}}
+  }
+}

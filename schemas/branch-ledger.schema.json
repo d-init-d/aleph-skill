@@ -124,6 +124,8 @@
         "engine_cluster_id": {"type": "string", "pattern": "^branch:cluster-[0-9]+$"},
         "member_count": {"type": "integer", "minimum": 1},
         "representative_run": {"type": ["string", "null"]},
+        "model_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "run_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "trace_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "common_edges": {"type": "array", "items": {"type": "string"}},
         "distinguishing_parameters": {"type": "array", "items": {"$ref": "#/$defs/distinguishing_parameter"}},

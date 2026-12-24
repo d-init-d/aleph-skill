@@ -287,6 +287,9 @@ def compile_workspace(
             cfg_data = _load_json_or_raise(cfg_path)
             if isinstance(cfg_data, dict) and cfg_data.get("stochastic_shocks"):
                 shocks = cfg_data.get("stochastic_shocks")
+    ws_tf = manifest.get("temporal_frame") if isinstance(manifest, dict) else None
+    ws_timestep_raw = ws_tf.get("timestep") if isinstance(ws_tf, dict) else None
+    ws_timestep = ws_timestep_raw.strip() if isinstance(ws_timestep_raw, str) and ws_timestep_raw.strip() else None
     model = compile_model(
         nodes,
         edges,
@@ -297,6 +300,7 @@ def compile_workspace(
         ),
         formula_version=resolved_formula_version,
         stochastic_shocks=shocks if isinstance(shocks, list) else None,
+        timestep=ws_timestep,
     )
     body = model_payload(model)
     source_hashes = {

@@ -193,6 +193,9 @@ def main() -> None:
             or (cfg_data.get("stochastic_shocks") if isinstance(cfg_data, dict) else None)
             or (manifest.get("stochastic_shocks") if isinstance(manifest, dict) else None)
         )
+        ws_tf = manifest.get("temporal_frame") if isinstance(manifest, dict) else None
+        ws_timestep_raw = ws_tf.get("timestep") if isinstance(ws_tf, dict) else None
+        ws_timestep = ws_timestep_raw.strip() if isinstance(ws_timestep_raw, str) and ws_timestep_raw.strip() else None
         model = compile_model(
             nodes if isinstance(nodes, list) else [],
             edges if isinstance(edges, list) else [],
@@ -203,6 +206,7 @@ def main() -> None:
             ),
             formula_version=str(formula_version),
             stochastic_shocks=shocks if isinstance(shocks, list) else None,
+            timestep=ws_timestep,
         )
     except (TypeError, ValueError) as exc:
         print(json.dumps({"ok": False, "error": str(exc), "code": "MODEL_COMPILE"}, indent=2))

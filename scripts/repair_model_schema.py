@@ -26,7 +26,9 @@ from aleph.schema import (
     INTERVENTION_FIELDS,
     INTERVENTION_OPS,
     NODE_TYPES,
+    convert_lag_duration_to_ticks,
     has_id_prefix,
+    parse_calendar_unit_count,
     parse_duration_seconds,
 )
 from aleph.validator import _resolve_workspace_timestep_days
@@ -784,6 +786,7 @@ def repair_edges(
     node_id_map: dict[str, str] | None = None,
     id_map_out: dict[str, str] | None = None,
     valid_node_ids: set[str] | None = None,
+    timestep: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     repairs: list[str] = []
     if isinstance(raw, dict) and isinstance(raw.get("edges"), list):
@@ -955,8 +958,21 @@ def repair_edges(
                 else:
                     seconds = parse_duration_seconds(lag_text)
                     if seconds is not None and seconds >= 0:
-                        edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
-                        edge["lag_unit"] = "days"
+                        if timestep is not None and str(timestep).strip():
+                            conv_ticks, conv_policy = convert_lag_duration_to_ticks(lag_text, str(timestep).strip())
+                            if conv_ticks is not None:
+                                parsed_u = parse_calendar_unit_count(lag_text)
+                                unit_map = {"D": "days", "W": "weeks", "M": "months", "Y": "years"}
+                                edge["lag_ticks"] = conv_ticks
+                                edge["lag_duration"] = lag_text
+                                edge["lag_unit"] = unit_map.get(parsed_u[1], "days") if parsed_u else "days"
+                                edge["lag_conversion_policy"] = conv_policy
+                            else:
+                                edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
+                                edge["lag_unit"] = "days"
+                        else:
+                            edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
+                            edge["lag_unit"] = "days"
                         if edge.get("lag_distribution") is None:
                             edge["lag_distribution"] = {"type": "fixed", "fixed": lag_text}
                         repairs.append(f"{eid}:lag_ticks_from_iso")
@@ -964,10 +980,24 @@ def repair_edges(
             if not parsed_lag:
                 lag_dist = edge.get("lag_distribution")
                 if isinstance(lag_dist, dict) and isinstance(lag_dist.get("fixed"), str):
-                    seconds = parse_duration_seconds(lag_dist["fixed"].strip())
+                    fixed_iso = lag_dist["fixed"].strip()
+                    seconds = parse_duration_seconds(fixed_iso)
                     if seconds is not None and seconds >= 0:
-                        edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
-                        edge["lag_unit"] = "days"
+                        if timestep is not None and str(timestep).strip():
+                            conv_ticks, conv_policy = convert_lag_duration_to_ticks(fixed_iso, str(timestep).strip())
+                            if conv_ticks is not None:
+                                parsed_u = parse_calendar_unit_count(fixed_iso)
+                                unit_map = {"D": "days", "W": "weeks", "M": "months", "Y": "years"}
+                                edge["lag_ticks"] = conv_ticks
+                                edge["lag_duration"] = fixed_iso
+                                edge["lag_unit"] = unit_map.get(parsed_u[1], "days") if parsed_u else "days"
+                                edge["lag_conversion_policy"] = conv_policy
+                            else:
+                                edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
+                                edge["lag_unit"] = "days"
+                        else:
+                            edge["lag_ticks"] = max(0, int(math.ceil(seconds / 86400.0)))
+                            edge["lag_unit"] = "days"
                         repairs.append(f"{eid}:lag_ticks_from_lag_distribution")
                         parsed_lag = True
             if not parsed_lag:
@@ -1329,9 +1359,6 @@ def synthesize_missing_target_nodes(
     # Detect whether sibling nodes follow rich timeline-node contract
     sample_node = next((n for n in fixed_nodes if isinstance(n, dict) and "state_before" in n), None)
     default_time = str(sample_node.get("time") or "2026-01-01") if isinstance(sample_node, dict) else "2026-01-01"
-    default_ev: list[str] = []
-    if isinstance(sample_node, dict) and isinstance(sample_node.get("evidence_ids"), list) and sample_node["evidence_ids"]:
-        default_ev = [str(sample_node["evidence_ids"][0])]
 
     added: list[dict[str, Any]] = []
     for ref_id in referenced:
@@ -1359,16 +1386,14 @@ def synthesize_missing_target_nodes(
                     "mechanism": "External perturbation variable entering downstream causal channels through declared edge weights and documented transmission lags.",
                     "state_after": {"summary": f"Simulated state for {label}.", "value": 0.0},
                     "lag": "P0D",
-                    "evidence_ids": default_ev or ["assumption:synthesized-driver"],
+                    "evidence_ids": [],
+                    "assumption_ref": "assumption:change-point",
                     "status": "assumption",
                     "timeline": "shared_baseline",
                     "confidence": 0.5,
                     "datatype": "continuous",
                 }
             )
-            if not default_ev:
-                synth["evidence_ids"] = []
-                synth["assumption_ref"] = "assumption:change-point"
         added.append(synth)
         repairs.append(f"nodes:synthesized_missing_target:{ref_id}")
     return added
@@ -1590,7 +1615,10 @@ def main(argv: list[str] | None = None) -> int:
         if load_issues:
             print(json.dumps({"ok": False, "error": load_issues[0].message}), flush=True)
             return EXIT_SEMANTIC
-        fixed_edges, edge_repairs = repair_edges(raw_edges, node_id_map=eff_node_map, id_map_out=edge_id_map)
+        ws_tf = mf_data.get("temporal_frame") if isinstance(mf_data, dict) else None
+        ws_timestep_raw = ws_tf.get("timestep") if isinstance(ws_tf, dict) else None
+        ws_timestep = ws_timestep_raw.strip() if isinstance(ws_timestep_raw, str) and ws_timestep_raw.strip() else None
+        fixed_edges, edge_repairs = repair_edges(raw_edges, node_id_map=eff_node_map, id_map_out=edge_id_map, timestep=ws_timestep)
         repairs.extend(edge_repairs)
         edges_count = len(fixed_edges)
         if not dry_run:

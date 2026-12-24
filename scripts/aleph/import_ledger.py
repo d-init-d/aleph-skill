@@ -691,6 +691,8 @@ def import_d_research_ledger(
     hmac_sidecar: Path | None = None,
     hmac_key: bytes | None = None,
     package_major: int | None = 3,
+    grounding_workspace: Path | None = None,
+    grounding_sidecar: Path | None = None,
 ) -> dict[str, Any]:
     issues: list[Issue] = []
     if package_major not in SUPPORTED_MAJORS:
@@ -736,6 +738,8 @@ def import_d_research_ledger(
             }
         hmac_verified = True
 
+    from .grounding_import import canonical_evidence_id, prepare_grounding
+
     seen: set[str] = set()
     evidence_rows: list[dict[str, str | None]] = []
     audit_rows: list[dict[str, str]] = []
@@ -761,10 +765,11 @@ def import_d_research_ledger(
         if not claim_id:
             issues.append(issue("EMPTY_ID", pointer=f"line/{index}/claim_id"))
             continue
-        if claim_id in seen:
+        canonical_id = canonical_evidence_id(claim_id)
+        if canonical_id in seen:
             issues.append(issue("LEDGER_DUPLICATE", pointer=f"line/{index}/claim_id", actual=claim_id))
             continue
-        seen.add(claim_id)
+        seen.add(canonical_id)
         provenance_rows.append(
             {
                 "claim_id": claim_id,
@@ -858,7 +863,7 @@ def import_d_research_ledger(
         raw_method = clean.get("access_method", "") or "http_get"
         evidence_rows.append(
             {
-                "evidence_id": claim_id if claim_id.startswith("evidence:") else f"evidence:{claim_id}",
+                "evidence_id": canonical_id,
                 "claim": claim,
                 "source": source_url,
                 "source_type": source_type,
@@ -876,7 +881,7 @@ def import_d_research_ledger(
         )
 
     ok = not any(item.severity == "error" for item in issues)
-    return {
+    result: dict[str, Any] = {
         "ok": ok,
         "issues": [item.to_dict() for item in issues],
         "evidence_rows": evidence_rows,
@@ -895,3 +900,22 @@ def import_d_research_ledger(
         "hmac_verified": hmac_verified,
         "hmac_sidecar": str(signature) if signature else None,
     }
+
+    if not ok:
+        # Do not expose partially imported claims to downstream callers.
+        result["evidence_rows"] = []
+    if ok:
+        try:
+            result["evidence_provenance"] = prepare_grounding(
+                ledger_path, result, workspace=grounding_workspace, sidecar=grounding_sidecar,
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            result["ok"] = False
+            result["issues"].append(issue("C01_GROUNDING", message=str(exc)).to_dict())
+            result["evidence_rows"] = []
+        except Exception as exc:
+            # A malformed/unsupported verifier must never be accepted.
+            result["ok"] = False
+            result["issues"].append(issue("C01_GROUNDING", message=f"strict verification unavailable: {exc}").to_dict())
+            result["evidence_rows"] = []
+    return result

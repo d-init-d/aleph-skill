@@ -1,5 +1,7 @@
 # Upgrade workflow contract
 
+Version 2.13.0 bundles D Research 3.11.0 (`upstream_release`, 258 locked runtime files), derived from the signed tag and independently verified source archive. The earlier release record below is historical. Claim-level grounding, explicit assumption handling and limited offline assurance reinforce the evidence-to-model contract.
+
 This `2.12.0` release builds on `2.11.0`, `2.10.0`, `2.9.0`, and `formula_version: "2.2.0"`, bundling upstream-attested D Research `3.10.0` (`upstream_release` runtime profile, `254` locked files) alongside multi-clause & pack-aware causal induction (`--pack`, `--max-lag`, partial-correlation confounder pruning), sensitivity × uncertainty active research feedback (`active_research_feedback.py`, `run_pipeline.py --emit-research-feedback`), bilingual EN/VI ontologies across all 7 packs (`climate` calibrated over 30 OOS NOAA/NASA hindcasts; 5 packs validated), and `antigravity` + `gemini-task` host adapters.
 
 Development snapshots can still use `provenance.mode = local_candidate`.

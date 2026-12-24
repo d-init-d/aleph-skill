@@ -22,6 +22,7 @@ from .calibration_lineage import verify_lineage
 from .engine import (
     ComputationalModel,
     EngineConfig,
+    generate_numerical_execution_trace,
     inspect_execution_health,
     model_from_dict,
     run_deterministic,
@@ -56,6 +57,7 @@ from .schema import (
     BRANCH_LEDGER_FIELDS,
     CALIBRATION_FIELDS,
     CHANGE_POINT_FIELDS,
+    CHECKPOINT_AUDIT_ENTRY_FIELDS,
     CHECKPOINT_FIELDS,
     COMPLEXITY_DIMENSIONS,
     CONTEXT_MODIFIER_FIELDS,
@@ -116,6 +118,8 @@ from .schema import (
     TRACE_ROW_FIELDS,
     TRANSFORM_PARAMETER_FIELDS,
     TRANSFORMS,
+    check_annotated_edge_lag_consistency,
+    derive_engine_branch_dependencies,
     ensure_list,
     has_id_prefix,
     is_bool,
@@ -295,10 +299,20 @@ def validate_paths(manifest: dict[str, Any], workspace: Path) -> CheckResult:
     execution = manifest.get("execution")
     d_research = execution.get("d_research") if isinstance(execution, dict) else None
     research_status = d_research.get("status") if isinstance(d_research, dict) else None
+    control = execution.get("research_control") if isinstance(execution, dict) else None
+    offline_local_import = (
+        isinstance(execution, dict) and isinstance(control, dict)
+        and control.get("offline_provisional") is True
+        and isinstance(d_research, dict) and d_research.get("invoked") is False
+        and research_status == "unavailable"
+        and execution.get("research_quality") == "limited"
+        and nonempty_str(artifact_paths.get("research_import_receipt"))
+        and nonempty_str(artifact_paths.get("evidence_provenance"))
+    )
     if (
         isinstance(d_research, dict)
         and isinstance(research_status, str)
-        and research_status in {"imported", "verified"}
+        and (research_status in {"imported", "verified"} or offline_local_import)
     ):
         ledger_relative = d_research.get("ledger_ref")
         if not nonempty_str(ledger_relative):
@@ -340,6 +354,50 @@ def validate_paths(manifest: dict[str, Any], workspace: Path) -> CheckResult:
                 require_file=True,
             )
             issues.extend(receipt_issues)
+    provenance_relative = artifact_paths.get("evidence_provenance")
+    if provenance_relative is not None:
+        provenance_path, provenance_issues = resolve_in_workspace(
+            workspace, str(provenance_relative), must_exist=True, require_file=True,
+        )
+        issues.extend(provenance_issues)
+        if provenance_path is not None:
+            provenance, load_issues = load_json_secure(provenance_path)
+            issues.extend(load_issues)
+            if not isinstance(provenance, dict) or provenance.get("contract_version") != "aleph.evidence-provenance/v1":
+                issues.append(issue("C01_GROUNDING", pointer="artifact_paths.evidence_provenance",
+                                    message="invalid evidence provenance artifact"))
+            else:
+                receipt_ref = artifact_paths.get("research_import_receipt")
+                receipt_path, receipt_path_issues = resolve_in_workspace(
+                    workspace, str(receipt_ref or ""), must_exist=True, require_file=True,
+                )
+                issues.extend(receipt_path_issues)
+                if receipt_path is not None:
+                    receipt, receipt_load_issues = load_json_secure(receipt_path)
+                    issues.extend(receipt_load_issues)
+                    if (not isinstance(receipt, dict)
+                            or receipt.get("evidence_provenance_ref") != provenance_relative
+                            or receipt.get("evidence_provenance_sha256") != sha256_file(provenance_path)):
+                        issues.append(issue("C01_GROUNDING", pointer="artifact_paths.evidence_provenance",
+                                            message="evidence provenance receipt binding mismatch"))
+                    if offline_local_import and isinstance(d_research, dict) and isinstance(receipt, dict):
+                        # Validate local provenance integrity without claiming
+                        # source verification or invoking D Research.
+                        ledger_ref = d_research.get("ledger_ref")
+                        ledger, ledger_issues = resolve_in_workspace(
+                            workspace, str(ledger_ref or ""), must_exist=True, require_file=True,
+                        )
+                        issues.extend(ledger_issues)
+                        if ledger is not None:
+                            digest = sha256_file(ledger)
+                            if (receipt.get("ledger_ref") != ledger_ref
+                                or receipt.get("raw_sha256") != digest
+                                or provenance.get("ledger_sha256") != "sha256:" + digest
+                                or receipt.get("receipt_hash") != canonical_hash({
+                                    k: v for k, v in receipt.items() if k != "receipt_hash"
+                                })):
+                                issues.append(issue("C01_GROUNDING", pointer="artifact_paths.evidence_provenance",
+                                                    message="offline local import ledger or receipt digest mismatch"))
     return _check("paths", issues)
 
 
@@ -701,6 +759,38 @@ def _validate_v2_manifest_contract(manifest: dict[str, Any], issues: list[Issue]
             for field in CHECKPOINT_FIELDS & set(checkpoints):
                 if not is_bool(checkpoints.get(field)):
                     issues.append(issue("TYPE", pointer=f"execution.checkpoints.{field}", message="must be boolean"))
+
+        checkpoint_audit = execution.get("checkpoint_audit")
+        if checkpoint_audit is not None:
+            if not isinstance(checkpoint_audit, dict):
+                issues.append(issue("TYPE", pointer="execution.checkpoint_audit", message="must be object"))
+            else:
+                for cp_name, entry in checkpoint_audit.items():
+                    if cp_name not in CHECKPOINT_FIELDS:
+                        issues.append(
+                            issue(
+                                "UNKNOWN_FIELD",
+                                pointer=f"execution.checkpoint_audit.{cp_name}",
+                                message="unknown checkpoint name",
+                                actual=cp_name,
+                            )
+                        )
+                        continue
+                    if not isinstance(entry, dict):
+                        issues.append(issue("TYPE", pointer=f"execution.checkpoint_audit.{cp_name}", message="must be object"))
+                        continue
+                    reject_unknown_fields(entry, CHECKPOINT_AUDIT_ENTRY_FIELDS, f"execution.checkpoint_audit.{cp_name}", issues)
+                    if not is_bool(entry.get("applicable")):
+                        issues.append(issue("TYPE", pointer=f"execution.checkpoint_audit.{cp_name}.applicable", message="must be boolean"))
+                    if entry.get("status") not in {"verified", "not_applicable", "incomplete"}:
+                        issues.append(issue("ENUM", pointer=f"execution.checkpoint_audit.{cp_name}.status", actual=entry.get("status")))
+                    if not nonempty_str(entry.get("reason")):
+                        issues.append(issue("MISSING_FIELD", pointer=f"execution.checkpoint_audit.{cp_name}.reason", message="required non-empty reason"))
+                    if "artifacts" in entry and (
+                        not isinstance(entry.get("artifacts"), list)
+                        or not all(isinstance(a, str) for a in entry["artifacts"])
+                    ):
+                        issues.append(issue("TYPE", pointer=f"execution.checkpoint_audit.{cp_name}.artifacts", message="must be array of strings"))
 
     migration = manifest.get("migration")
     if isinstance(migration, dict):
@@ -1304,7 +1394,12 @@ def validate_manifest_core(manifest: dict[str, Any], mode: str) -> CheckResult:
                             message=f"status {research_status!r} requires an import receipt",
                         )
                     )
-            elif receipt_declared:
+            elif receipt_declared and not (
+                is_offline_provisional and quality == "limited"
+                and invoked is False and research_status == "unavailable"
+                and nonempty_str(d_research.get("ledger_ref"))
+                and nonempty_str(paths.get("evidence_provenance"))
+            ):
                 issues.append(
                     issue(
                         "D_RESEARCH",
@@ -1347,13 +1442,30 @@ def validate_manifest_core(manifest: dict[str, Any], mode: str) -> CheckResult:
         elif "adaptive_scope" in execution:
             issues.append(issue("TYPE", pointer="execution.adaptive_scope", message="must be object"))
         checkpoints = execution.get("checkpoints")
+        checkpoint_audit = execution.get("checkpoint_audit")
         if mode == "final":
             if not isinstance(checkpoints, dict):
                 issues.append(issue("INCOMPLETE", pointer="execution.checkpoints", message="final requires checkpoints"))
             else:
+                audit_map = checkpoint_audit if isinstance(checkpoint_audit, dict) else {}
                 for name in CHECKPOINT_FIELDS:
-                    if checkpoints.get(name) is not True:
-                        issues.append(issue("INCOMPLETE", pointer=f"execution.checkpoints.{name}", message="final checkpoint must be true"))
+                    if checkpoints.get(name) is True:
+                        continue
+                    audit_entry = audit_map.get(name)
+                    if (
+                        isinstance(audit_entry, dict)
+                        and audit_entry.get("applicable") is False
+                        and audit_entry.get("status") == "not_applicable"
+                        and nonempty_str(audit_entry.get("reason"))
+                    ):
+                        continue
+                    issues.append(
+                        issue(
+                            "INCOMPLETE",
+                            pointer=f"execution.checkpoints.{name}",
+                            message="final checkpoint must be true or explicitly proven not_applicable",
+                        )
+                    )
 
     frame = manifest.get("temporal_frame") or {}
     if isinstance(frame, dict):
@@ -1405,11 +1517,299 @@ def validate_manifest_core(manifest: dict[str, Any], mode: str) -> CheckResult:
     return _check("manifest", issues)
 
 
-def validate_evidence(rows: list[dict[str, str]], manifest: dict[str, Any], mode: str) -> tuple[CheckResult, set[str]]:
+def _manifest_assumption_ids(manifest: dict[str, Any] | None) -> set[str]:
+    if not isinstance(manifest, dict):
+        return set()
+    return {
+        str(item.get("id")).strip()
+        for item in ensure_list(manifest.get("assumptions"))
+        if isinstance(item, dict)
+        and nonempty_str(item.get("id"))
+        and str(item.get("id")).strip().startswith("assumption:")
+    }
+
+
+def _assess_assumption_only_workspace(
+    manifest: dict[str, Any],
+    nodes: list[Any],
+    edges: list[Any],
+    actors: list[Any],
+    branches_raw: Any,
+    ev_rows: list[dict[str, str]],
+) -> tuple[bool, list[str]]:
+    """Return (proven, failure_reasons) for a workspace-wide offline assumption-only path."""
+    reasons: list[str] = []
+    if ev_rows:
+        return False, ["evidence_map_non_empty"]
+    execution = _mapping(manifest.get("execution"))
+    rc = _mapping(execution.get("research_control"))
+    if rc.get("offline_provisional") is not True:
+        reasons.append("offline_provisional_required")
+    if execution.get("research_quality") == "best-available":
+        reasons.append("best_available_cannot_be_assumption_only")
+    assumption_ids = _manifest_assumption_ids(manifest)
+    if not assumption_ids:
+        reasons.append("manifest_assumptions_required")
+    if not nodes or not edges:
+        reasons.append("nodes_and_edges_required")
+    for idx, node in enumerate(nodes):
+        if not isinstance(node, dict):
+            reasons.append(f"node_{idx}_invalid")
+            continue
+        if node.get("status") == "fact":
+            reasons.append(f"node_{node.get('id', idx)}_is_fact")
+        refs = [str(x) for x in ensure_list(node.get("evidence_ids")) if nonempty_str(x)]
+        if refs:
+            reasons.append(f"node_{node.get('id', idx)}_has_unresolved_evidence_ids")
+        aref = node.get("assumption_ref")
+        if not nonempty_str(aref) or str(aref) not in assumption_ids:
+            reasons.append(f"node_{node.get('id', idx)}_missing_valid_assumption_ref")
+    for idx, edge in enumerate(edges):
+        if not isinstance(edge, dict):
+            reasons.append(f"edge_{idx}_invalid")
+            continue
+        refs = [str(x) for x in ensure_list(edge.get("evidence")) if nonempty_str(x)]
+        if refs:
+            reasons.append(f"edge_{edge.get('id', idx)}_has_unresolved_evidence")
+        aref = edge.get("assumption_ref")
+        if not nonempty_str(aref) or str(aref) not in assumption_ids:
+            reasons.append(f"edge_{edge.get('id', idx)}_missing_valid_assumption_ref")
+    for idx, actor in enumerate(actors):
+        if not isinstance(actor, dict):
+            reasons.append(f"actor_{idx}_invalid")
+            continue
+        basis = actor.get("actor_basis")
+        refs = [str(x) for x in ensure_list(actor.get("evidence_ids")) if nonempty_str(x)]
+        if basis != "assumption" or refs:
+            reasons.append(f"actor_{actor.get('id', idx)}_not_assumption_only")
+    branches = branches_raw.get("branches", []) if isinstance(branches_raw, dict) else []
+    for idx, branch in enumerate(branches):
+        if not isinstance(branch, dict):
+            reasons.append(f"branch_{idx}_invalid")
+            continue
+        refs = [str(x) for x in ensure_list(branch.get("evidence_ids")) if nonempty_str(x)]
+        if refs:
+            reasons.append(f"branch_{branch.get('id', idx)}_has_unresolved_evidence_ids")
+    return (len(reasons) == 0), reasons
+
+
+def evaluate_checkpoint_table(
+    workspace: Path,
+    manifest: dict[str, Any],
+    *,
+    checks: dict[str, dict[str, Any]] | None = None,
+    ev_rows: list[dict[str, str]] | None = None,
+    nodes: list[Any] | None = None,
+    edges: list[Any] | None = None,
+    actors: list[Any] | None = None,
+    branches_raw: Any = None,
+    human_rows: list[Any] | None = None,
+    assumption_only_proven: bool = False,
+    require_report: bool = True,
+) -> dict[str, dict[str, Any]]:
+    """Build deterministic artifact/validation checkpoint evidence table with applicability reasons."""
+    checks_map = checks or {}
+    execution = _mapping(manifest.get("execution"))
+    adaptive = _mapping(execution.get("adaptive_scope"))
+    artifact_paths = _mapping(manifest.get("artifact_paths"))
+
+    def _rel(key: str, default: str) -> str:
+        val = artifact_paths.get(key)
+        return str(val) if isinstance(val, str) and val.strip() else default
+
+    def _check_ok(key: str) -> bool:
+        entry = checks_map.get(key)
+        return isinstance(entry, dict) and entry.get("status") == "pass"
+
+    def _file_exists(rel_path: str) -> bool:
+        cand, path_issues = resolve_in_workspace(workspace, rel_path, must_exist=False, require_file=True)
+        return not path_issues and cand is not None and cand.is_file()
+
+    ev_list = ev_rows if ev_rows is not None else []
+    node_list = nodes if nodes is not None else []
+    edge_list = edges if edges is not None else []
+    actor_list = actors if actors is not None else []
+    human_list = human_rows if human_rows is not None else []
+    branch_list = branches_raw.get("branches", []) if isinstance(branches_raw, dict) else []
+
+    sim_mode = manifest.get("simulation_mode", "qualitative")
+    trace_rel = _rel("execution_trace", "") or _rel("propagation_trace", "propagation-trace.jsonl")
+    manifest_ok = _file_exists("simulation-manifest.json") and _check_ok("paths")
+
+    # 1. initialized
+    init_ok = manifest_ok and _file_exists(_rel("nodes", "nodes.json")) and _file_exists(_rel("edges", "edges.json"))
+    table: dict[str, dict[str, Any]] = {
+        "initialized": {
+            "applicable": True,
+            "status": "verified" if init_ok else "incomplete",
+            "reason": "workspace manifest and core graph artifacts present" if init_ok else "missing initialized workspace artifacts",
+            "artifacts": ["simulation-manifest.json", _rel("nodes", "nodes.json"), _rel("edges", "edges.json")],
+        }
+    }
+
+    # 2. scope_assessed
+    dims = adaptive.get("dimensions")
+    dims_ok = isinstance(dims, dict) and COMPLEXITY_DIMENSIONS <= set(dims)
+    scope_ok = adaptive.get("assessed") is True and dims_ok
+    table["scope_assessed"] = {
+        "applicable": True,
+        "status": "verified" if scope_ok else "incomplete",
+        "reason": "adaptive_scope assessed with complete dimensions" if scope_ok else "adaptive_scope.assessed must be true with complete complexity dimensions",
+        "artifacts": ["simulation-manifest.json"],
+    }
+
+    # 3. baseline_researched
+    if assumption_only_proven:
+        table["baseline_researched"] = {
+            "applicable": False,
+            "status": "not_applicable",
+            "reason": "offline_provisional_assumption_only_workspace",
+            "artifacts": [_rel("evidence_map", "evidence-map.csv")],
+        }
+    else:
+        ev_ok = _file_exists(_rel("evidence_map", "evidence-map.csv")) and len(ev_list) >= 1 and _check_ok("evidence")
+        table["baseline_researched"] = {
+            "applicable": True,
+            "status": "verified" if ev_ok else "incomplete",
+            "reason": f"evidence-map verified ({len(ev_list)} rows)" if ev_ok else "valid evidence-map rows required for baseline_researched",
+            "artifacts": [_rel("evidence_map", "evidence-map.csv")],
+        }
+
+    # 4. human_tracks_completed
+    if len(actor_list) == 0:
+        table["human_tracks_completed"] = {
+            "applicable": False,
+            "status": "not_applicable",
+            "reason": "no_actors_declared",
+            "artifacts": [_rel("actors", "actors.json")],
+        }
+    else:
+        material_actors = [a for a in actor_list if isinstance(a, dict) and a.get("materiality") == "material"]
+        tracks_ok = (
+            _check_ok("actors")
+            and _check_ok("actor_protocol")
+            and (not material_actors or len(human_list) >= 1)
+        )
+        table["human_tracks_completed"] = {
+            "applicable": True,
+            "status": "verified" if tracks_ok else "incomplete",
+            "reason": f"actor dossiers and track protocol verified ({len(actor_list)} actors)" if tracks_ok else "actor dossiers or human-track-ledger incomplete",
+            "artifacts": [_rel("actors", "actors.json"), _rel("human_track_ledger", "human-track-ledger.jsonl")],
+        }
+
+    # 5. graph_built
+    graph_ok = len(node_list) >= 1 and len(edge_list) >= 1 and _check_ok("nodes") and _check_ok("edges")
+    table["graph_built"] = {
+        "applicable": True,
+        "status": "verified" if graph_ok else "incomplete",
+        "reason": f"validated causal graph ({len(node_list)} nodes, {len(edge_list)} edges)" if graph_ok else "nodes or edges missing or failed validation",
+        "artifacts": [_rel("nodes", "nodes.json"), _rel("edges", "edges.json")],
+    }
+
+    # 6. propagated
+    num_ok = True if sim_mode == "qualitative" else _check_ok("numerical_artifacts")
+    prop_ok = _file_exists(trace_rel) and _check_ok("trace") and num_ok
+    prop_artifacts = [trace_rel]
+    if sim_mode in {"deterministic", "monte_carlo"}:
+        prop_artifacts.extend(
+            [
+                _rel("computational_model", "simulation-model.json"),
+                _rel("run_ledger", "simulation-run.json"),
+                _rel("replay_report", "replay-report.json"),
+            ]
+        )
+    table["propagated"] = {
+        "applicable": True,
+        "status": "verified" if prop_ok else "incomplete",
+        "reason": "trace and numerical replay verified" if prop_ok else "trace or numerical model/run/replay artifacts incomplete",
+        "artifacts": prop_artifacts,
+    }
+
+    # 7. branched
+    branch_ok = _file_exists(_rel("branch_ledger", "branch-ledger.json")) and len(branch_list) >= 1 and _check_ok("branches")
+    table["branched"] = {
+        "applicable": True,
+        "status": "verified" if branch_ok else "incomplete",
+        "reason": f"branch ledger verified ({len(branch_list)} branches)" if branch_ok else "branch-ledger missing or failed validation",
+        "artifacts": [_rel("branch_ledger", "branch-ledger.json")],
+    }
+
+    # 8. validated
+    core_checks = [
+        "resources",
+        "paths",
+        "evidence",
+        "nodes",
+        "edges",
+        "actors",
+        "branches",
+        "trace",
+        "numerical_artifacts",
+        "actor_protocol",
+        "temporal",
+    ]
+    if "interventions" in checks_map:
+        core_checks.append("interventions")
+    if require_report and "report" in checks_map:
+        core_checks.append("report")
+    # Also ensure no non-checkpoint errors in manifest check
+    man_entry = _mapping(checks_map.get("manifest"))
+    man_non_cp_errors = [
+        item
+        for item in (man_entry.get("issues") or [])
+        if isinstance(item, dict)
+        and item.get("severity") == "error"
+        and not str(item.get("pointer") or "").startswith("execution.checkpoints")
+    ]
+    all_applicable_ok = all(
+        entry["status"] == "verified"
+        for name, entry in table.items()
+        if entry["applicable"]
+    )
+    validated_ok = all(_check_ok(k) for k in core_checks) and not man_non_cp_errors and all_applicable_ok
+    table["validated"] = {
+        "applicable": True,
+        "status": "verified" if validated_ok else "incomplete",
+        "reason": "all applicable workspace checks passed" if validated_ok else "one or more required workspace checks failed",
+        "artifacts": ["simulation-manifest.json", _rel("final_report", "REPORT.md")] if require_report else ["simulation-manifest.json"],
+    }
+    return table
+
+
+def validate_evidence(
+    rows: list[dict[str, str]],
+    manifest: dict[str, Any],
+    mode: str,
+    *,
+    assumption_only_proven: bool = False,
+) -> tuple[CheckResult, set[str]]:
     issues: list[Issue] = []
     ids: set[str] = set()
+    execution = manifest.get("execution")
+    rc = _mapping(execution.get("research_control")) if isinstance(execution, dict) else {}
     if not rows:
-        issues.append(issue("MISSING_FIELD", artifact="evidence_map", message="must contain at least one row"))
+        if assumption_only_proven:
+            return _check(
+                "evidence",
+                issues,
+                {
+                    "evidence_rows": 0,
+                    "direct_sources": 0,
+                    "high_quality_direct_sources": 0,
+                    "direct_source_ratio": 0.0,
+                    "assumption_only": True,
+                },
+            ), ids
+        if rc.get("offline_provisional") is True:
+            issues.append(
+                issue(
+                    "ASSUMPTION_PROVENANCE",
+                    artifact="evidence_map",
+                    message="empty evidence_map requires a proven workspace-wide assumption-only path (valid assumption_ref on all nodes/edges, no fact nodes, no unresolved evidence IDs)",
+                )
+            )
+        else:
+            issues.append(issue("MISSING_FIELD", artifact="evidence_map", message="must contain at least one row"))
         return _check("evidence", issues, {"evidence_rows": 0}), ids
     required = {
         "evidence_id", "claim", "source", "source_type", "source_tier", "date", "retrieved_at",
@@ -1425,7 +1825,6 @@ def validate_evidence(rows: list[dict[str, str]], manifest: dict[str, Any], mode
         )
     direct = 0
     high_q = 0
-    execution = manifest.get("execution")
     quality = execution.get("research_quality", "unknown") if isinstance(execution, dict) else "unknown"
     for idx, row in enumerate(rows):
         if not isinstance(row, dict):
@@ -1437,6 +1836,15 @@ def validate_evidence(rows: list[dict[str, str]], manifest: dict[str, Any], mode
         p = f"/evidence/{idx}"
         if not eid:
             issues.append(issue("EMPTY_ID", pointer=f"{p}/evidence_id", message="empty"))
+        elif eid == "evidence:offline-baseline":
+            issues.append(
+                issue(
+                    "ASSUMPTION_PROVENANCE",
+                    pointer=f"{p}/evidence_id",
+                    message="fabricated evidence:offline-baseline sentinel is forbidden; use assumption_ref with evidence_ids=[] on assumption-only offline workspaces",
+                    actual=eid,
+                )
+            )
         elif eid in ids:
             issues.append(issue("DUPLICATE_ID", pointer=f"{p}/evidence_id", actual=eid))
         else:
@@ -1609,15 +2017,45 @@ def validate_nodes(
             not isinstance(timeline, str) or timeline not in TIMELINE_LABELS
         ):
             issues.append(issue("ENUM", pointer=f"{p}/timeline", actual=raw.get("timeline")))
+        assumption_ids = _manifest_assumption_ids(manifest)
         refs = [str(x) for x in ensure_list(raw.get("evidence_ids")) if nonempty_str(x)]
         for r in refs:
             if r not in evidence_ids:
                 issues.append(issue("UNKNOWN_REF", pointer=f"{p}/evidence_ids", actual=r))
         if status == "fact" and not refs:
             issues.append(issue("FACT_PROVENANCE", pointer=f"{p}/evidence_ids", message="fact requires evidence"))
-        if status == "assumption" and not nonempty_str(raw.get("assumption_ref")):
+        node_aref = raw.get("assumption_ref")
+        if status == "assumption" and not nonempty_str(node_aref):
             issues.append(issue("ASSUMPTION", pointer=p, message="assumption requires assumption_ref"))
-        if status == "fact" and not refs and nonempty_str(raw.get("assumption_ref")):
+        if nonempty_str(node_aref):
+            aref_str = str(node_aref).strip()
+            if not aref_str.startswith("assumption:"):
+                issues.append(
+                    issue(
+                        "ASSUMPTION_PROVENANCE",
+                        pointer=f"{p}/assumption_ref",
+                        message="assumption_ref must start with assumption:",
+                        actual=node_aref,
+                    )
+                )
+            elif "assumptions" in manifest and aref_str not in assumption_ids:
+                issues.append(
+                    issue(
+                        "ASSUMPTION_PROVENANCE",
+                        pointer=f"{p}/assumption_ref",
+                        message="assumption_ref does not match any manifest assumption record",
+                        actual=node_aref,
+                    )
+                )
+        if not refs and not nonempty_str(node_aref) and not evidence_ids and status != "fact":
+            issues.append(
+                issue(
+                    "ASSUMPTION_PROVENANCE",
+                    pointer=p,
+                    message="node with empty evidence_ids on assumption-only workspace requires valid assumption_ref",
+                )
+            )
+        if status == "fact" and not refs and nonempty_str(node_aref):
             issues.append(issue("ASSUMPTION", pointer=p, message="assumption must not pretend to be evidence-backed fact"))
         nt = parse_time(raw.get("time"))
         if nt is None:
@@ -1838,9 +2276,13 @@ def validate_edges(
     node_scales: dict[str, Any] | None = None,
     nodes_by_id: dict[str, dict[str, Any]] | None = None,
     manifest: dict[str, Any] | None = None,
+    mode: str = "draft",
 ) -> tuple[CheckResult, dict[str, dict[str, Any]]]:
     issues: list[Issue] = []
     by_id: dict[str, dict[str, Any]] = {}
+    assumption_ids = _manifest_assumption_ids(manifest)
+    ws_timestep_raw = _mapping(_mapping(manifest).get("temporal_frame")).get("timestep")
+    ws_timestep = str(ws_timestep_raw).strip() if isinstance(ws_timestep_raw, str) and ws_timestep_raw.strip() else None
     for idx, raw in enumerate(edges):
         p = f"/edges/{idx}"
         if not isinstance(raw, dict):
@@ -1849,8 +2291,27 @@ def validate_edges(
         reject_unknown_fields(raw, EDGE_FIELDS, p, issues)
         if "lag_ticks" in raw and (type(raw["lag_ticks"]) is not int or raw["lag_ticks"] < 0):
             issues.append(issue("TYPE", pointer=f"{p}/lag_ticks", message="must be a non-negative integer"))
-        if "lag_unit" in raw and raw["lag_unit"] not in {"ticks", "days"}:
-            issues.append(issue("ENUM", pointer=f"{p}/lag_unit", actual=raw["lag_unit"]))
+        if "lag_unit" in raw and raw["lag_unit"] not in {"ticks", "days", "weeks", "months", "quarters", "years"}:
+            issues.append(issue("LAG", pointer=f"{p}/lag_unit", message="unsupported lag unit", actual=raw["lag_unit"]))
+        if "lag_duration" in raw and raw["lag_duration"] is not None:
+            if not isinstance(raw["lag_duration"], str) or parse_duration_seconds(raw["lag_duration"]) is None:
+                issues.append(issue("LAG", pointer=f"{p}/lag_duration", message="unsupported ISO lag duration", actual=raw["lag_duration"]))
+        if "lag_conversion_policy" in raw and raw["lag_conversion_policy"] is not None and not isinstance(raw["lag_conversion_policy"], str):
+            issues.append(issue("TYPE", pointer=f"{p}/lag_conversion_policy", message="must be string", actual=raw["lag_conversion_policy"]))
+        for lag_v in check_annotated_edge_lag_consistency(raw, timestep=ws_timestep, pointer_prefix=p):
+            if lag_v["pointer"] == f"{p}/lag_unit" and raw.get("lag_unit") not in {"ticks", "days", "weeks", "months", "quarters", "years"}:
+                continue
+            if lag_v["pointer"] == f"{p}/lag_duration" and raw.get("lag_duration") is not None and (not isinstance(raw.get("lag_duration"), str) or parse_duration_seconds(raw.get("lag_duration")) is None):
+                continue
+            issues.append(
+                issue(
+                    "LAG",
+                    pointer=lag_v["pointer"],
+                    message=lag_v["message"],
+                    expected=lag_v.get("expected"),
+                    actual=lag_v.get("actual"),
+                )
+            )
         for required in (
             "id",
             "from",
@@ -2125,11 +2586,41 @@ def validate_edges(
             if (not isinstance(rel, str) or rel not in {"feedback", "autoregressive"}) and raw.get("feedback_policy") is None:
                 issues.append(issue("SELF_EDGE", pointer=p, message="self-edge requires feedback/autoregressive policy"))
         ev = ensure_list(raw.get("evidence"))
-        if not ev and not nonempty_str(raw.get("assumption_ref")):
+        edge_aref = raw.get("assumption_ref")
+        if not ev and not nonempty_str(edge_aref):
             issues.append(issue("MISSING_FIELD", pointer=f"{p}/evidence", message="evidence or assumption required"))
+        if nonempty_str(edge_aref):
+            aref_str = str(edge_aref).strip()
+            if not aref_str.startswith("assumption:"):
+                issues.append(
+                    issue(
+                        "ASSUMPTION_PROVENANCE",
+                        pointer=f"{p}/assumption_ref",
+                        message="assumption_ref must start with assumption:",
+                        actual=edge_aref,
+                    )
+                )
+            elif manifest is not None and "assumptions" in manifest and aref_str not in assumption_ids:
+                issues.append(
+                    issue(
+                        "ASSUMPTION_PROVENANCE",
+                        pointer=f"{p}/assumption_ref",
+                        message="assumption_ref does not match any manifest assumption record",
+                        actual=edge_aref,
+                    )
+                )
         for r in ev:
             if r not in evidence_ids:
                 issues.append(issue("UNKNOWN_REF", pointer=f"{p}/evidence", actual=r))
+        if mode == "final" and raw.get("status") != "admitted":
+            issues.append(
+                issue(
+                    "INCOMPLETE",
+                    pointer=f"{p}/status",
+                    message="final simulation edges must have status 'admitted'",
+                    actual=raw.get("status"),
+                )
+            )
         effect = raw.get("effect_parameter")
         if not isinstance(effect, dict):
             issues.append(issue("TYPE", pointer=f"{p}/effect_parameter", message="must be object"))
@@ -3577,6 +4068,26 @@ def validate_branches(
                 )
             elif derivation == "engine_derived" and not nonempty_str(branch.get("representative_run")):
                 issues.append(issue("MISSING_FIELD", pointer=f"{p}/representative_run", message="engine-derived branch requires representative run"))
+            for lineage_field in ("model_hash", "run_hash"):
+                lineage_val = branch.get(lineage_field)
+                if lineage_val is not None:
+                    if derivation == "analyst_authored":
+                        issues.append(
+                            issue(
+                                "TRACK_MISMATCH",
+                                pointer=f"{p}/{lineage_field}",
+                                message=f"analyst-authored branches cannot claim engine {lineage_field}",
+                            )
+                        )
+                    elif not isinstance(lineage_val, str) or re.fullmatch(r"[0-9a-f]{64}", lineage_val) is None:
+                        issues.append(
+                            issue(
+                                "SCHEMA",
+                                pointer=f"{p}/{lineage_field}",
+                                message=f"{lineage_field} must be 64-character lowercase SHA-256 hex",
+                                actual=lineage_val,
+                            )
+                        )
             trace_hash = branch.get("trace_hash")
             if not isinstance(trace_hash, str) or re.fullmatch(r"[0-9a-f]{64}", trace_hash) is None:
                 issues.append(issue("MISSING_FIELD", pointer=f"{p}/trace_hash", message="numerical branch requires SHA-256 trace hash"))
@@ -6115,12 +6626,9 @@ def validate_workspace(
     def rel(key: str, default: str) -> str:
         return str(artifact_paths.get(key, default))
 
-    # evidence
+    # Load core artifacts upfront so workspace-wide assumption-only provenance can be assessed
     ev_path, ev_rows, ev_iss = load_workspace_artifact(workspace, rel("evidence_map", "evidence-map.csv"), kind="csv")
     all_issues.extend(ev_iss)
-    c_ev, evidence_ids = validate_evidence(ev_rows or [], manifest, mode)
-    checks["evidence"] = c_ev.to_dict()
-    all_issues.extend(c_ev.issues)
 
     _, nodes_raw, n_iss = load_workspace_artifact(workspace, rel("nodes", "nodes.json"), kind="json")
     all_issues.extend(n_iss)
@@ -6129,6 +6637,40 @@ def validate_workspace(
         nodes: list[Any] = []
     else:
         nodes = nodes_raw
+
+    _, edges_raw, e_iss = load_workspace_artifact(workspace, rel("edges", "edges.json"), kind="json")
+    all_issues.extend(e_iss)
+    if not isinstance(edges_raw, list):
+        all_issues.append(issue("TYPE", artifact=rel("edges", "edges.json"), message="top-level must be array"))
+        edges: list[Any] = []
+    else:
+        edges = edges_raw
+
+    _, actors_raw, a_iss = load_workspace_artifact(workspace, rel("actors", "actors.json"), kind="json")
+    all_issues.extend(a_iss)
+    if not isinstance(actors_raw, list):
+        all_issues.append(issue("TYPE", artifact=rel("actors", "actors.json"), message="top-level must be array"))
+        actors: list[Any] = []
+    else:
+        actors = actors_raw
+
+    _, branches_raw, b_iss = load_workspace_artifact(workspace, rel("branch_ledger", "branch-ledger.json"), kind="json")
+    all_issues.extend(b_iss)
+
+    assumption_only_proven, _assumption_only_reasons = _assess_assumption_only_workspace(
+        manifest, nodes, edges, actors, branches_raw, ev_rows or []
+    )
+
+    # evidence
+    c_ev, evidence_ids = validate_evidence(
+        ev_rows or [],
+        manifest,
+        mode,
+        assumption_only_proven=assumption_only_proven,
+    )
+    checks["evidence"] = c_ev.to_dict()
+    all_issues.extend(c_ev.issues)
+
     timestep_days = _resolve_workspace_timestep_days(workspace, manifest)
     c_nodes, node_ids = validate_nodes(nodes, evidence_ids, manifest, timestep_days=timestep_days)
     checks["nodes"] = c_nodes.to_dict()
@@ -6141,13 +6683,6 @@ def validate_workspace(
             merged_man_issues = [*c_man.issues, *shock_ref_issues]
             checks["manifest"] = _check("manifest", merged_man_issues).to_dict()
 
-    _, edges_raw, e_iss = load_workspace_artifact(workspace, rel("edges", "edges.json"), kind="json")
-    all_issues.extend(e_iss)
-    if not isinstance(edges_raw, list):
-        all_issues.append(issue("TYPE", artifact=rel("edges", "edges.json"), message="top-level must be array"))
-        edges: list[Any] = []
-    else:
-        edges = edges_raw
     node_types = {str(node.get("id")): node.get("type") for node in nodes if isinstance(node, dict)}
     node_scales = {str(node.get("id")): node.get("scale", "level") for node in nodes if isinstance(node, dict)}
     nodes_by_id = {str(node.get("id")): node for node in nodes if isinstance(node, dict) and nonempty_str(node.get("id"))}
@@ -6159,29 +6694,22 @@ def validate_workspace(
         node_scales,
         nodes_by_id=nodes_by_id,
         manifest=manifest,
+        mode=mode,
     )
     checks["edges"] = c_edges.to_dict()
     checks["graph"] = c_edges.to_dict()  # alias
     all_issues.extend(c_edges.issues)
 
-    _, actors_raw, a_iss = load_workspace_artifact(workspace, rel("actors", "actors.json"), kind="json")
-    all_issues.extend(a_iss)
-    if not isinstance(actors_raw, list):
-        all_issues.append(issue("TYPE", artifact=rel("actors", "actors.json"), message="top-level must be array"))
-        actors: list[Any] = []
-    else:
-        actors = actors_raw
     c_act, actor_ids = validate_actors(actors, node_ids, evidence_ids, nodes, manifest)
     checks["actors"] = c_act.to_dict()
     checks["human_tracks"] = c_act.to_dict()
     all_issues.extend(c_act.issues)
 
-    _, branches_raw, b_iss = load_workspace_artifact(workspace, rel("branch_ledger", "branch-ledger.json"), kind="json")
-    all_issues.extend(b_iss)
     c_br = validate_branches(branches_raw, set(edge_by_id), actor_ids, evidence_ids, manifest, node_ids)
     checks["branches"] = c_br.to_dict()
     all_issues.extend(c_br.issues)
 
+    trace_doc: Any = None
     trace_rel = rel("execution_trace", "") or rel("propagation_trace", "propagation-trace.jsonl")
     if trace_rel.endswith(".json"):
         _, trace_doc, t_iss = load_workspace_artifact(workspace, trace_rel, kind="json")
@@ -6210,6 +6738,170 @@ def validate_workspace(
     c_numerical = validate_numerical_artifacts(workspace, manifest)
     checks["numerical_artifacts"] = c_numerical.to_dict()
     all_issues.extend(c_numerical.issues)
+
+    # Verify engine_derived branch lineage (model_hash / run_hash / trace_hash) and canonical
+    # causal_trace + evidence_ids derived strictly from the branch's validated representative trace
+    if isinstance(branches_raw, dict) and isinstance(branches_raw.get("branches"), list):
+        model_rel = rel("computational_model", "simulation-model.json")
+        run_rel = rel("run_ledger", "simulation-run.json")
+        _, model_doc_lin, _ = load_workspace_artifact(workspace, model_rel, kind="json")
+        _, run_doc_lin, _ = load_workspace_artifact(workspace, run_rel, kind="json")
+        actual_model_hash = model_doc_lin.get("model_hash") if isinstance(model_doc_lin, dict) else None
+        actual_run_hash = None
+        if isinstance(run_doc_lin, dict):
+            actual_run_hash = run_doc_lin.get("result_hash") or (
+                (run_doc_lin.get("result") or {}).get("run_hash") if isinstance(run_doc_lin.get("result"), dict) else None
+            )
+        trace_lin_rel = rel("execution_trace", "") or rel("propagation_trace", "propagation-trace.jsonl")
+        trace_lin_path, trace_lin_path_iss = resolve_in_workspace(workspace, trace_lin_rel, must_exist=False, require_file=True)
+        actual_trace_hash = (
+            sha256_file(trace_lin_path)
+            if not trace_lin_path_iss and trace_lin_path is not None and trace_lin_path.is_file()
+            else None
+        )
+
+        # Deterministic per-branch representative trace replay for Monte Carlo clusters whose
+        # representative_run is not embedded in the single-run cold-start execution-trace.json.
+        mc_replay_cache: dict[int, list[dict[str, Any]] | None] = {}
+        allowed_mc_rep_runs: set[int] = set()
+        mc_n_runs = 0
+        if isinstance(run_doc_lin, dict) and run_doc_lin.get("mode") == "monte_carlo":
+            mc_summary = (run_doc_lin.get("result") or {}).get("summary") if isinstance(run_doc_lin.get("result"), dict) else None
+            if isinstance(mc_summary, dict):
+                mc_n_runs = int(mc_summary.get("n_runs", 0) or 0)
+                for cl in (mc_summary.get("branches") or []):
+                    if isinstance(cl, dict):
+                        rep_val = cl.get("representative_run")
+                        if isinstance(rep_val, str) and re.fullmatch(r"run:\d{1,20}", rep_val.strip()):
+                            allowed_mc_rep_runs.add(int(rep_val.strip().split(":", 1)[1]))
+
+        def _replay_mc_branch_steps(rep_run_id: int) -> list[dict[str, Any]] | None:
+            if rep_run_id in mc_replay_cache:
+                return mc_replay_cache[rep_run_id]
+            if not isinstance(run_doc_lin, dict) or run_doc_lin.get("mode") != "monte_carlo":
+                mc_replay_cache[rep_run_id] = None
+                return None
+            if rep_run_id < 0 or (mc_n_runs > 0 and rep_run_id >= mc_n_runs):
+                mc_replay_cache[rep_run_id] = None
+                return None
+            if allowed_mc_rep_runs and rep_run_id not in allowed_mc_rep_runs:
+                mc_replay_cache[rep_run_id] = None
+                return None
+            raw_cfg = run_doc_lin.get("config")
+            raw_ticks = run_doc_lin.get("ticks")
+            if (
+                not isinstance(model_doc_lin, dict)
+                or not isinstance(raw_cfg, dict)
+                or not isinstance(raw_ticks, int)
+                or isinstance(raw_ticks, bool)
+                or raw_ticks < 1
+            ):
+                mc_replay_cache[rep_run_id] = None
+                return None
+            try:
+                fv = str(run_doc_lin.get("formula_version") or model_doc_lin.get("formula_version") or "2.0.0")
+                replay_model = model_from_dict(model_doc_lin, formula_version=fv)
+                replay_cfg = EngineConfig(**raw_cfg)
+                replayed = generate_numerical_execution_trace(
+                    replay_model,
+                    replay_cfg,
+                    ticks=raw_ticks,
+                    run_id=rep_run_id,
+                    formula_version=fv,
+                )
+                steps_out = replayed.get("steps") if isinstance(replayed, dict) else None
+                mc_replay_cache[rep_run_id] = steps_out if isinstance(steps_out, list) else None
+            except Exception:
+                mc_replay_cache[rep_run_id] = None
+            return mc_replay_cache[rep_run_id]
+
+        branch_lineage_issues: list[Issue] = []
+        for b_idx, branch in enumerate(branches_raw["branches"]):
+            if not isinstance(branch, dict) or branch.get("derivation") != "engine_derived":
+                continue
+            b_mh = branch.get("model_hash")
+            if isinstance(b_mh, str) and isinstance(actual_model_hash, str) and b_mh != actual_model_hash:
+                branch_lineage_issues.append(
+                    issue(
+                        "STALE_ARTIFACT",
+                        pointer=f"/branches/{b_idx}/model_hash",
+                        message="engine_derived branch model_hash does not match simulation-model.json",
+                        expected=actual_model_hash,
+                        actual=b_mh,
+                    )
+                )
+            b_rh = branch.get("run_hash")
+            if isinstance(b_rh, str) and isinstance(actual_run_hash, str) and b_rh != actual_run_hash:
+                branch_lineage_issues.append(
+                    issue(
+                        "STALE_ARTIFACT",
+                        pointer=f"/branches/{b_idx}/run_hash",
+                        message="engine_derived branch run_hash does not match simulation-run.json",
+                        expected=actual_run_hash,
+                        actual=b_rh,
+                    )
+                )
+            b_th = branch.get("trace_hash")
+            if isinstance(b_th, str) and isinstance(actual_trace_hash, str) and b_th != actual_trace_hash:
+                branch_lineage_issues.append(
+                    issue(
+                        "STALE_ARTIFACT",
+                        pointer=f"/branches/{b_idx}/trace_hash",
+                        message="engine_derived branch trace_hash does not match execution trace",
+                        expected=actual_trace_hash,
+                        actual=b_th,
+                    )
+                )
+            # Derive canonical causal_trace and evidence_ids strictly from validated representative
+            # execution trace for this branch (never union untrusted branch-declared causal_trace).
+            dep_res = derive_engine_branch_dependencies(
+                representative_run=branch.get("representative_run"),
+                trace_doc=trace_doc if isinstance(trace_doc, dict) else None,
+                trace_rows=trace_rows if isinstance(trace_rows, list) else [],
+                edge_by_id=edge_by_id,
+                valid_evidence_ids=evidence_ids,
+                replay_run_steps=_replay_mc_branch_steps,
+            )
+            if not dep_res.get("ok"):
+                branch_lineage_issues.append(
+                    issue(
+                        "FACT_PROVENANCE",
+                        pointer=f"/branches/{b_idx}/representative_run",
+                        message=f"engine_derived branch has no validated representative execution trace ({dep_res.get('reason')})",
+                        actual=branch.get("representative_run"),
+                    )
+                )
+                continue
+            expected_ct = list(dep_res["causal_trace"])
+            actual_ct_raw = [str(item).strip() for item in ensure_list(branch.get("causal_trace")) if nonempty_str(item)]
+            if len(actual_ct_raw) != len(set(actual_ct_raw)) or sorted(set(actual_ct_raw)) != expected_ct:
+                branch_lineage_issues.append(
+                    issue(
+                        "FACT_PROVENANCE",
+                        pointer=f"/branches/{b_idx}/causal_trace",
+                        message="engine_derived branch causal_trace must match executed edges of its validated representative trace",
+                        expected=expected_ct,
+                        actual=actual_ct_raw,
+                    )
+                )
+            expected_ev = list(dep_res["evidence_ids"])
+            actual_branch_ev = sorted(
+                {str(ref).strip() for ref in ensure_list(branch.get("evidence_ids")) if nonempty_str(ref)}
+            )
+            if actual_branch_ev != expected_ev:
+                branch_lineage_issues.append(
+                    issue(
+                        "FACT_PROVENANCE",
+                        pointer=f"/branches/{b_idx}/evidence_ids",
+                        message="engine_derived branch evidence_ids must exactly match evidence bound to executed dependencies of its validated representative trace",
+                        expected=expected_ev,
+                        actual=actual_branch_ev,
+                    )
+                )
+        if branch_lineage_issues:
+            all_issues.extend(branch_lineage_issues)
+            c_br = _check("branches", [*c_br.issues, *branch_lineage_issues], c_br.metrics)
+            checks["branches"] = c_br.to_dict()
 
     iv_declared = nonempty_str(artifact_paths.get("interventions"))
     iv_rel = str(artifact_paths.get("interventions")) if iv_declared else "interventions.json"
@@ -6282,6 +6974,133 @@ def validate_workspace(
             c_rep = _check("report", [issue("MISSING_ARTIFACT", artifact=report_rel, message="report missing")])
         checks["report"] = c_rep.to_dict()
         all_issues.extend(c_rep.issues)
+
+    # Cross-verify checkpoints & applicability against actual workspace artifacts in final mode
+    if mode == "final":
+        cp_table = evaluate_checkpoint_table(
+            workspace,
+            manifest,
+            checks=checks,
+            ev_rows=ev_rows or [],
+            nodes=nodes,
+            edges=edges,
+            actors=actors,
+            branches_raw=branches_raw,
+            human_rows=human_rows if isinstance(human_rows, list) else [],
+            assumption_only_proven=assumption_only_proven,
+            require_report=bool(require_report or mode == "final"),
+        )
+        exec_obj = _mapping(manifest.get("execution"))
+        declared_cps = exec_obj.get("checkpoints")
+        declared_audit = exec_obj.get("checkpoint_audit")
+        cp_cross_issues: list[Issue] = []
+        if isinstance(declared_cps, dict):
+            audit_map = declared_audit if isinstance(declared_audit, dict) else {}
+            existing_error_codes = {
+                iss.code for iss in all_issues if getattr(iss, "severity", None) == "error"
+            }
+            staleness_only_failure = (
+                not isinstance(declared_audit, dict)
+                and bool(existing_error_codes)
+                and existing_error_codes <= {"STALE_ARTIFACT", "TRACK_MISMATCH", "HASH_MISMATCH"}
+            )
+            for cp_name in sorted(CHECKPOINT_FIELDS):
+                eval_entry = cp_table[cp_name]
+                exp_applicable = bool(eval_entry["applicable"])
+                exp_status = str(eval_entry["status"])
+                exp_reason = str(eval_entry["reason"])
+                claimed_val = declared_cps.get(cp_name)
+                claimed_audit = audit_map.get(cp_name)
+
+                # Two-way cross-check whenever a checkpoint_audit entry is declared
+                if isinstance(claimed_audit, dict):
+                    audit_applicable = claimed_audit.get("applicable")
+                    audit_status = claimed_audit.get("status")
+                    audit_reason = claimed_audit.get("reason")
+                    expected_bool_from_audit = bool(audit_applicable is True and audit_status == "verified")
+                    if claimed_val is not expected_bool_from_audit:
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoint_audit.{cp_name}",
+                                message=(
+                                    f"checkpoint {cp_name} boolean ({claimed_val}) contradicts checkpoint_audit "
+                                    f"(applicable={audit_applicable}, status={audit_status})"
+                                ),
+                            )
+                        )
+                    if audit_applicable is not exp_applicable:
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoint_audit.{cp_name}.applicable",
+                                message=(
+                                    f"checkpoint {cp_name} applicability mismatch: observed applicable={exp_applicable} "
+                                    f"({exp_reason})"
+                                ),
+                                expected=exp_applicable,
+                                actual=audit_applicable,
+                            )
+                        )
+                    if audit_status != exp_status:
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoint_audit.{cp_name}.status",
+                                message=(
+                                    f"checkpoint {cp_name} audit status mismatch: observed status={exp_status} "
+                                    f"({exp_reason})"
+                                ),
+                                expected=exp_status,
+                                actual=audit_status,
+                            )
+                        )
+                    if not exp_applicable and audit_reason != exp_reason:
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoint_audit.{cp_name}.reason",
+                                message=(
+                                    f"checkpoint {cp_name} not_applicable reason must match observed canonical reason"
+                                ),
+                                expected=exp_reason,
+                                actual=audit_reason,
+                            )
+                        )
+
+                # Cross-check claimed checkpoint boolean against observed workspace predicate
+                if claimed_val is False:
+                    if exp_applicable:
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoints.{cp_name}",
+                                message=f"checkpoint {cp_name} is applicable ({exp_reason}) and cannot be false in final mode",
+                            )
+                        )
+                elif claimed_val is True:
+                    if not exp_applicable and (isinstance(declared_audit, dict) or assumption_only_proven):
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoints.{cp_name}",
+                                message=f"checkpoint {cp_name} is not applicable ({exp_reason}) and must be false",
+                            )
+                        )
+                    elif exp_applicable and exp_status != "verified":
+                        if staleness_only_failure and cp_name in {"human_tracks_completed", "propagated", "validated"}:
+                            continue
+                        cp_cross_issues.append(
+                            issue(
+                                "INCOMPLETE",
+                                pointer=f"execution.checkpoints.{cp_name}",
+                                message=f"checkpoint {cp_name} is marked true without verified artifact evidence: {exp_reason}",
+                            )
+                        )
+        if cp_cross_issues:
+            all_issues.extend(cp_cross_issues)
+            existing_man_issues = list(c_man.issues)
+            checks["manifest"] = _check("manifest", [*existing_man_issues, *cp_cross_issues]).to_dict()
 
     if not cal_verified:
         ht_rel = rel("human_track_ledger", "human-track-ledger.jsonl")

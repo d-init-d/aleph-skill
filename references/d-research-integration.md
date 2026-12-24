@@ -17,7 +17,7 @@ Record discovery/import state as a closed contract:
 | `execution.d_research.status` | Required coupling |
 |---|---|
 | `unknown` | Draft only; `invoked: false` and research quality `unknown` or `limited`. |
-| `unavailable` | `invoked: false`, no import receipt, and `research_quality: limited`. |
+| `unavailable` | `invoked: false`, `research_quality: limited`. A host-native fallback has no import receipt; an explicitly offline local-ledger import may bind the preserved ledger, receipt and evidence provenance without claiming live research. |
 | `incompatible` | `invoked: false`; hard failure rather than silent fallback or final output. |
 | `available` | Bundled URI or explicit external path, `package_major: 3`, truthful invocation flag. |
 | `imported` / `verified` | `invoked: true`, portable `component_binding` on the import receipt, `ledger_ref`, and `artifact_paths.research_import_receipt`. |
@@ -96,3 +96,27 @@ Roleplay never calls the research gateway. Aleph emits and validates only the se
 ## External compatibility
 
 External D Research requires both explicit CLI flags and always remains compatibility-limited at runtime. Workspace migration rewrites an old absolute path only when every file in the external snapshot is byte-equivalent to the component lock; a helper-only digest match is insufficient. Incompatible explicit candidates hard-fail without silent fallback.
+
+### C01 verified grounding bindings
+
+When the source workspace supplies `grounding-bindings.json`, the importer
+re-runs the **locked bundled** D Research verifier against the actual original
+ledger, execution manifests and snapshot bytes. Supply
+`--grounding-workspace SOURCE` and, when needed, `--grounding-bindings FILE`;
+by default the ledger's parent workspace and its `grounding-bindings.json`
+are used. A malformed or unsupported declared sidecar is an error, not a
+fallback to legacy. Separate the source and output workspaces for portable
+imports. The importer preserves verified source files under
+`research-grounding-source/` when the original source is outside the Aleph
+workspace; a source already inside the Aleph workspace is bound in place by
+digest. A fresh output workspace is required for a new external projection.
+
+The portable `evidence-provenance.json` records the exact original ledger and
+grounding hashes and one-to-one claim-ID → evidence-ID → binding-ID mapping.
+Its digest and source path are bound into the import receipt; declare the
+artifact in `artifact_paths.evidence_provenance`. The pipeline sets this path
+for D Research imports. Quality verification re-runs both the locked grounding
+verifier and existing ledger/HMAC checks before qualifying for verified
+assurance. Missing C01 (including signed legacy ledgers) never elevates
+assurance; such imports remain readable and limited. Binding verification
+does not establish causal relevance or upstream release attestation.
