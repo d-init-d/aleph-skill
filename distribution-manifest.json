@@ -4,7 +4,7 @@
   "algorithm": "sha256",
   "self_excluded": "distribution-manifest.json",
   "file_count": 660,
-  "tree_sha256": "5a4d7eb810c4cb51ab5823f6d67d74d010d426a2f3dbfee18786d9668c771ffe",
+  "tree_sha256": "b5f3a5e8ede3f248092c38e374378c424106e40f22a8ec94e80b43813b63bc61",
   "files": [
     {
       "path": ".github/release-notes/v2.0.1.md",
@@ -143,8 +143,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "32d0be30c79cab43b80594750574767954f9c1009fa8e11d4ee3df4eea5d0526",
-      "size": 18555
+      "sha256": "ecf3de81782bfd961956bce38be17cb6625a9ece1e60f9f4c1a0b50a32eb265c",
+      "size": 18761
     },
     {
       "path": "README.vi.md",
