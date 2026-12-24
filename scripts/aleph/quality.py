@@ -148,8 +148,39 @@ def _d_research_verified(
     )
     if sidecar_path is None or sidecar_issues:
         return False
+    # Legacy/HMAC-only receipts remain readable but cannot elevate assurance.
+    provenance_ref = receipt.get("evidence_provenance_ref")
+    if not isinstance(provenance_ref, str) or paths.get("evidence_provenance") != provenance_ref:
+        return False
+    provenance_path, provenance_issues = resolve_in_workspace(workspace, provenance_ref, must_exist=True)
+    if provenance_path is None or provenance_issues:
+        return False
+    provenance, provenance_load_issues = load_json_secure(provenance_path)
+    if provenance_load_issues or not isinstance(provenance, dict) or provenance.get("status") != "verified":
+        return False
+    source_ref = receipt.get("grounding_source_ref")
+    if not isinstance(source_ref, str):
+        return False
+    source_root, source_issues = resolve_in_workspace(workspace, source_ref, must_exist=True, require_file=False)
+    if source_root is None or source_issues or not source_root.is_dir():
+        return False
+    source_ledger_ref, grounding_ref = provenance.get("ledger_path"), provenance.get("grounding_path")
+    if not isinstance(source_ledger_ref, str) or not isinstance(grounding_ref, str):
+        return False
+    source_ledger, source_ledger_issues = resolve_in_workspace(source_root, source_ledger_ref, must_exist=True)
+    grounding_path, grounding_issues = resolve_in_workspace(source_root, grounding_ref, must_exist=True)
+    if source_ledger is None or source_ledger_issues or grounding_path is None or grounding_issues:
+        return False
+    try:
+        if (receipt.get("evidence_provenance_sha256") != sha256_file(provenance_path)
+                or source_ledger.read_bytes() != ledger_path.read_bytes()):
+            return False
+    except OSError:
+        return False
     imported = import_d_research_ledger(
-        ledger_path,
+        source_ledger,
+        grounding_workspace=source_root,
+        grounding_sidecar=grounding_path,
         hmac_sidecar=sidecar_path,
         hmac_key=hmac_key,
         package_major=3,
@@ -199,6 +230,7 @@ def _d_research_verified(
         return bool(
             imported.get("ok")
             and imported.get("hmac_verified") is True
+            and imported.get("evidence_provenance") == provenance
             and receipt.get("schema_version") in SUPPORTED_SCHEMA_VERSIONS
             and receipt.get("receipt_type") == "d-research-import"
             and receipt.get("mapping_contract") == "d-research-3.x-canonical"
@@ -207,7 +239,6 @@ def _d_research_verified(
                 "d-research-record-type-23",
                 "d-research-provenance-22",
                 "d-research-social-19",
-                "d-research-legacy-14",
             }
             and receipt.get("source_contract") == imported.get("source_contract")
             and receipt.get("raw_preserved") is True

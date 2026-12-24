@@ -40,7 +40,7 @@ from aleph.packs import validate_pack  # noqa: E402
 
 class TestV290UpgradeRegressions(unittest.TestCase):
     def test_version_constants_bumped_to_2_9_0(self) -> None:
-        parsed_pkg = tuple(int(part) for part in PACKAGE_VERSION.split("."))
+        parsed_pkg = tuple(int(part) for part in PACKAGE_VERSION.split("-", 1)[0].split("."))
         self.assertGreaterEqual(parsed_pkg, (2, 9, 0))
         self.assertEqual(VALIDATOR_VERSION, PACKAGE_VERSION)
 

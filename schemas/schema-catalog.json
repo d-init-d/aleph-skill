@@ -9,6 +9,7 @@
   ],
   "artifacts": {
     "simulation_manifest": "simulation-manifest.schema.json",
+    "evidence_provenance": "evidence-provenance.schema.json",
     "timeline_node": "timeline-node.schema.json",
     "causal_edge": "causal-edge.schema.json",
     "interventions": "interventions.schema.json",

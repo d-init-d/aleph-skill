@@ -91,7 +91,7 @@ def _setup_quickstart_workspace(td: str, *, slug: str = "v280-test") -> Path:
 
 class V280UpgradeRegressionTests(unittest.TestCase):
     def test_version_constants_bumped_to_2_8_0(self) -> None:
-        parsed_pkg = tuple(int(part) for part in PACKAGE_VERSION.split("."))
+        parsed_pkg = tuple(int(part) for part in PACKAGE_VERSION.split("-", 1)[0].split("."))
         self.assertGreaterEqual(parsed_pkg, (2, 8, 0))
         self.assertEqual(VALIDATOR_VERSION, PACKAGE_VERSION)
 

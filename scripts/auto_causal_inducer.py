@@ -42,6 +42,11 @@ def run_cli() -> int:
         default=3,
         help="Maximum time-series delta lag ticks to scan (default: 3)",
     )
+    p_propose.add_argument(
+        "--timestep",
+        default=None,
+        help="Optional workspace timestep (e.g. P1D, P1W, P1M) for physical lag-to-tick conversion",
+    )
     p_propose.add_argument("--out", required=True, help="Output path for causal-proposal.json")
 
     # Subcommand: review-model (alias: review)
@@ -79,6 +84,7 @@ def run_cli() -> int:
             proposal_id=args.proposal_id,
             pack=args.pack,
             max_lag=args.max_lag,
+            timestep=args.timestep,
         )
         write_json_atomic(Path(args.out), proposal)
         print(f"Proposal written to {args.out} (candidates: {len(proposal['candidate_edges'])} edges, gaps: {len(proposal['gaps'])})")

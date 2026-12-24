@@ -27,7 +27,11 @@ from .io import (
     write_json_atomic,
 )
 from .paths import path_contains_link_or_reparse
-from .schema import parse_timestep_seconds
+from .schema import (
+    convert_lag_duration_to_ticks,
+    parse_calendar_unit_count,
+    parse_timestep_seconds,
+)
 
 PROPOSAL_SCHEMA_VERSION = "1.0.0"
 REVIEW_SCHEMA_VERSION = "1.0.0"
@@ -346,25 +350,68 @@ def _parse_confidence(raw: Any) -> float:
     return 0.50
 
 
-def _parse_lag_ticks(match: re.Match[str]) -> int:
+UNSUPPORTED_LAG_RE = re.compile(
+    r"\b(?:with\s+(?:a\s+)?lag\s+of|delay\s+of|lagged\s+by|after|over|within)\s+(\d+)\s*"
+    r"(business\s+days?|working\s+days?|trading\s+days?|fiscal\s+quarters?|fiscal\s+years?|decades?|centur(?:y|ies)|fortnights?|biweekly)\b"
+    r"|(?:với\s+độ\s+trễ|độ\s+trễ|trễ|sau|trong\s+vòng)\s+(\d+)\s*"
+    r"(ngày\s+làm\s+việc|quý\s+tài\s+chính|năm\s+tài\s+chính|thập\s+kỷ|thế\s+kỷ)\b",
+    re.IGNORECASE,
+)
+
+_LAG_UNIT_CANON: dict[str, tuple[str, str]] = {
+    "tick": ("ticks", "TICKS"),
+    "ticks": ("ticks", "TICKS"),
+    "day": ("days", "D"),
+    "days": ("days", "D"),
+    "ngày": ("days", "D"),
+    "week": ("weeks", "W"),
+    "weeks": ("weeks", "W"),
+    "tuần": ("weeks", "W"),
+    "month": ("months", "M"),
+    "months": ("months", "M"),
+    "tháng": ("months", "M"),
+    "quarter": ("quarters", "Q"),
+    "quarters": ("quarters", "Q"),
+    "quý": ("quarters", "Q"),
+    "year": ("years", "Y"),
+    "years": ("years", "Y"),
+    "năm": ("years", "Y"),
+}
+
+_parse_calendar_unit_count = parse_calendar_unit_count
+
+
+def _parse_lag_spec(match: re.Match[str]) -> dict[str, Any]:
+    """Parse a matched lag clause into value, canonical unit, and ISO-8601 duration."""
     groups = [g for g in match.groups() if g is not None]
     if len(groups) < 2:
-        return 0
-    val = int(groups[0])
-    unit = groups[1].lower()
-    if unit in ("tick", "ticks"):
-        return max(0, val)
-    if unit in ("day", "days", "ngày"):
-        return max(0, val)
-    if unit in ("week", "weeks", "tuần"):
-        return max(0, val * 7)
-    if unit in ("month", "months", "tháng"):
-        return max(0, val * 30)
-    if unit in ("quarter", "quarters", "quý"):
-        return max(0, val * 90)
-    if unit in ("year", "years", "năm"):
-        return max(0, val * 365)
-    return max(0, val)
+        return {"value": 0, "unit": "ticks", "iso_duration": None, "kind": "ticks"}
+    val = max(0, int(groups[0]))
+    raw_unit = groups[1].strip().lower()
+    mapped = _LAG_UNIT_CANON.get(raw_unit)
+    if mapped is None:
+        return {"value": val, "unit": raw_unit, "iso_duration": None, "kind": "unsupported"}
+    canon_unit, code = mapped
+    if code == "TICKS":
+        return {"value": val, "unit": "ticks", "iso_duration": None, "kind": "ticks"}
+    if code == "Q":
+        iso_dur = f"P{val * 3}M"
+    elif code == "W":
+        iso_dur = f"P{val}W"
+    else:
+        iso_dur = f"P{val}{code}"
+    return {"value": val, "unit": canon_unit, "iso_duration": iso_dur, "kind": "physical"}
+
+
+def _parse_lag_ticks(match: re.Match[str], *, timestep: str | None = None) -> int:
+    spec = _parse_lag_spec(match)
+    if spec["kind"] == "ticks":
+        return max(0, int(spec["value"]))
+    if spec["kind"] == "physical" and isinstance(spec.get("iso_duration"), str):
+        ticks, _ = convert_lag_duration_to_ticks(spec["iso_duration"], timestep)
+        if ticks is not None:
+            return ticks
+    return max(0, int(spec["value"]))
 
 
 def _strip_causal_modifiers(text: str) -> str:
@@ -596,12 +643,15 @@ def _extract_structured_or_text_claim(
 ) -> tuple[str, str, int | None, str, bool]:
     """Prefer structured claim entity/polarity metadata (including notes) when provided, else parse bilingual text."""
     notes_meta = _parse_notes_causal_metadata(str(row.get("notes") or ""))
+    row_source = str(row.get("source") or "").strip()
+    if row_source.lower().startswith(("http://", "https://")):
+        row_source = ""
     raw_source = (
         row.get("source_factor")
         or row.get("subject")
         or row.get("cause")
-        or row.get("source")
         or notes_meta.get("source_factor")
+        or row_source
     )
     raw_target = (
         row.get("target_factor")
@@ -911,6 +961,7 @@ def propose_model(
     created_at: str | None = None,
     pack: str | None = None,
     max_lag: int = 3,
+    timestep: str | None = None,
 ) -> dict[str, Any]:
     """Generate a deterministic causal proposal and gap report from imported evidence."""
     # 1. Resolve evidence rows
@@ -926,7 +977,8 @@ def propose_model(
                     if isinstance(item, dict) and isinstance(item.get("claim_id"), str):
                         sibling_claims[item["claim_id"]] = item
         if path.suffix.lower() == ".csv":
-            import_res = import_d_research_ledger(path)
+            env_key = os.environ.get("D_RESEARCH_LEDGER_KEY")
+            import_res = import_d_research_ledger(path, hmac_key=env_key.encode("utf-8") if env_key else None)
             if import_res.get("ok") and isinstance(import_res.get("evidence_rows"), list):
                 raw_rows = import_res["evidence_rows"]
             else:
@@ -935,6 +987,8 @@ def propose_model(
                     ordered_fields = list(reader.fieldnames or [])
                     fieldnames = set(ordered_fields)
                     csv_rows = [dict(row) for row in reader if isinstance(row, dict)]
+                    if "claim_id" in fieldnames or ("id" in fieldnames and "record_type" in fieldnames):
+                        raise ValueError(f"D Research ledger import failed: {import_res.get('issues')}")
                     if "claim" in fieldnames:
                         raw_rows = csv_rows
                     else:
@@ -948,8 +1002,10 @@ def propose_model(
                         raw_rows = wide_rows
             if sibling_claims and raw_rows:
                 for row in raw_rows:
-                    cid = str(row.get("claim_id") or "")
+                    cid = str(row.get("claim_id") or row.get("evidence_id") or "")
                     sib = sibling_claims.get(cid)
+                    if sib is None and cid.startswith("evidence:"):
+                        sib = sibling_claims.get(cid.split("evidence:", 1)[1])
                     if sib:
                         for key in ("source_factor", "target_factor", "sign", "lag", "unit"):
                             if key in sib and not row.get(key):
@@ -981,11 +1037,14 @@ def propose_model(
     claim_rows: list[dict[str, Any]] = []
     for row in raw_claim_rows:
         claim_text = str(row.get("claim") or "")
+        row_source = str(row.get("source") or "").strip()
+        if row_source.lower().startswith(("http://", "https://")):
+            row_source = ""
         has_structured = bool(
             row.get("source_factor")
             or row.get("subject")
             or row.get("cause")
-            or row.get("source")
+            or row_source
             or _parse_notes_causal_metadata(str(row.get("notes") or "")).get("source_factor")
         )
         sub_claims = [claim_text] if has_structured else _split_causal_chain(claim_text)
@@ -1157,13 +1216,48 @@ def propose_model(
                 mechanism = mech_match.group(1).strip()
 
         lag_ticks: int | None = None
+        lag_unit: str = "ticks"
+        lag_duration: str | None = None
+        lag_conversion_policy: str | None = None
+        unsupported_lag_unit: str | None = None
         raw_lag = row.get("lag_ticks", notes_meta_row.get("lag_ticks"))
+        raw_lag_dur = row.get("lag_duration")
         if isinstance(raw_lag, int) and not isinstance(raw_lag, bool) and raw_lag >= 0:
             lag_ticks = int(raw_lag)
+            lag_unit = "ticks"
+            lag_conversion_policy = "explicit_ticks"
+        elif isinstance(raw_lag_dur, str) and raw_lag_dur.strip():
+            converted, policy = convert_lag_duration_to_ticks(raw_lag_dur.strip(), timestep)
+            if converted is None:
+                unsupported_lag_unit = raw_lag_dur.strip()
+            else:
+                lag_ticks = converted
+                lag_duration = raw_lag_dur.strip()
+                lag_unit = str(row.get("lag_unit") or "days").strip().lower()
+                lag_conversion_policy = policy
         else:
+            unsup_match = UNSUPPORTED_LAG_RE.search(combined_text)
             lag_match = LAG_EN_RE.search(combined_text) or LAG_VI_RE.search(combined_text)
-            if lag_match:
-                lag_ticks = _parse_lag_ticks(lag_match)
+            if unsup_match and (lag_match is None or unsup_match.start() <= lag_match.start()):
+                ugroups = [g for g in unsup_match.groups() if g is not None]
+                unsupported_lag_unit = ugroups[1].strip() if len(ugroups) >= 2 else unsup_match.group(0)
+            elif lag_match:
+                spec = _parse_lag_spec(lag_match)
+                if spec["kind"] == "ticks":
+                    lag_ticks = int(spec["value"])
+                    lag_unit = "ticks"
+                    lag_conversion_policy = "explicit_ticks"
+                elif spec["kind"] == "physical" and isinstance(spec.get("iso_duration"), str):
+                    converted, policy = convert_lag_duration_to_ticks(spec["iso_duration"], timestep)
+                    if converted is None:
+                        unsupported_lag_unit = str(spec["unit"])
+                    else:
+                        lag_ticks = converted
+                        lag_unit = str(spec["unit"])
+                        lag_duration = spec["iso_duration"]
+                        lag_conversion_policy = policy
+                else:
+                    unsupported_lag_unit = str(spec["unit"])
 
         # Effect size extraction (structured field preferred over text regex)
         effect_size: float | None = None
@@ -1200,7 +1294,17 @@ def propose_model(
             })
             edge_gap_refs.append(gap_id)
 
-        if lag_ticks is None:
+        if unsupported_lag_unit is not None:
+            gap_count += 1
+            gap_id = f"gap:{gap_count}"
+            gaps.append({
+                "gap_id": gap_id,
+                "target_id": edge_id,
+                "gap_type": "unknown_lag",
+                "description": f"LAG: unsupported calendar or ambiguous lag unit '{unsupported_lag_unit}' between '{source_name}' and '{target_name}' requires explicit review.",
+            })
+            edge_gap_refs.append(gap_id)
+        elif lag_ticks is None:
             gap_count += 1
             gap_id = f"gap:{gap_count}"
             gaps.append({
@@ -1282,6 +1386,12 @@ def propose_model(
             edge_obj["mechanism"] = mechanism
         if lag_ticks is not None:
             edge_obj["lag_ticks"] = lag_ticks
+            edge_obj["lag_unit"] = lag_unit
+            if lag_duration is not None:
+                edge_obj["lag_duration"] = lag_duration
+                edge_obj["lag_distribution"] = {"type": "fixed", "fixed": lag_duration}
+            if lag_conversion_policy is not None:
+                edge_obj["lag_conversion_policy"] = lag_conversion_policy
         if effect_size is not None:
             edge_obj["effect_size"] = effect_size
             edge_obj["base_strength"] = abs(effect_size)
@@ -1715,6 +1825,12 @@ def apply_model(
     if review.get("overall_status") not in {"approved", "partial"}:
         raise ValueError("INVALID_REVIEW_STATUS")
 
+    workspace_timestep: str | None = None
+    if into_initialized and isinstance(existing_manifest_doc, dict):
+        raw_tf = existing_manifest_doc.get("temporal_frame")
+        if isinstance(raw_tf, dict) and isinstance(raw_tf.get("timestep"), str) and raw_tf["timestep"].strip():
+            workspace_timestep = raw_tf["timestep"].strip()
+
     node_decisions = review.get("node_decisions", {})
     edge_decisions = review.get("edge_decisions", {})
     admitted_edges = []
@@ -1731,19 +1847,43 @@ def apply_model(
                 or not isinstance(edge.get("mechanism"), str) or not edge["mechanism"].strip()):
             continue
         ticks = edge["lag_ticks"]
+        lag_unit = edge.get("lag_unit", "ticks")
+        lag_duration = edge.get("lag_duration")
+        lag_policy = edge.get("lag_conversion_policy")
+        if (
+            workspace_timestep is not None
+            and isinstance(lag_duration, str)
+            and lag_duration.strip()
+            and lag_unit != "ticks"
+        ):
+            converted_ticks, converted_policy = convert_lag_duration_to_ticks(
+                lag_duration.strip(), workspace_timestep
+            )
+            if converted_ticks is not None:
+                ticks = converted_ticks
+                lag_policy = converted_policy
+        default_lag_dist = (
+            {"type": "fixed", "fixed": lag_duration.strip()}
+            if isinstance(lag_duration, str) and lag_duration.strip()
+            else {"type": "fixed", "fixed": f"P{ticks}D"}
+        )
         compiled = {
             "id": edge["id"], "from": edge["from"], "to": edge["to"],
             "relation": edge.get("relation", "causes"), "sign": edge["sign"],
             "base_strength": abs(edge["effect_size"]),
             "evidence_confidence": edge.get("evidence_confidence"),
             "confidence": edge.get("evidence_confidence"), "mechanism": edge["mechanism"],
-            "lag_ticks": ticks, "lag_unit": edge.get("lag_unit", "ticks"),
-            "lag_distribution": edge.get("lag_distribution", {"type": "fixed", "fixed": f"P{ticks}D"}),
+            "lag_ticks": ticks, "lag_unit": lag_unit,
+            "lag_distribution": edge.get("lag_distribution", default_lag_dist),
             "context_modifiers": edge.get("context_modifiers", []), "status": "admitted",
             "transform": edge.get("transform", "linear"),
             "effect_parameter": edge.get("effect_parameter", {"kind": "reference_value", "reference_value": abs(edge["effect_size"])}),
             "evidence": edge.get("evidence_ids", []),
         }
+        if isinstance(lag_duration, str) and lag_duration.strip():
+            compiled["lag_duration"] = lag_duration.strip()
+        if isinstance(lag_policy, str) and lag_policy.strip():
+            compiled["lag_conversion_policy"] = lag_policy.strip()
         for key in ("transform_parameters", "weight_distribution", "integration", "saturation", "existence_prob", "gate"):
             if key in edge:
                 compiled[key] = edge[key]

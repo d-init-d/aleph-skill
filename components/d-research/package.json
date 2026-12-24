@@ -4,8 +4,8 @@
     "projection": "runtime-package-v1",
     "source_package_manifest": {
       "algorithm": "sha256",
-      "file_count": 261,
-      "paths_sha256": "sha256:a7ce94f8691ff8d3e218b475a308d65599d9f96df7c3ca18936ddd630163de80",
+      "file_count": 265,
+      "paths_sha256": "sha256:034680d7cc374e2dc15f9632f6c98c180cc54b770efbffbe6f5deed3370172d4",
       "schema_version": 1
     }
   },
@@ -152,5 +152,5 @@
     "wikidata:sparql": "node scripts/run_python.mjs scripts/wikidata.py sparql"
   },
   "type": "module",
-  "version": "3.10.0"
+  "version": "3.11.0"
 }

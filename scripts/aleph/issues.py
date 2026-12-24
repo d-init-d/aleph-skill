@@ -76,6 +76,7 @@ PUBLIC_CODES = frozenset(
         "PACKET_CUTOFF",
         "LEDGER_TAMPER",
         "LEDGER_DUPLICATE",
+        "C01_GROUNDING",
         "LEDGER_MALFORMED",
         "LEDGER_MAJOR",
         "LEDGER_MAPPING",

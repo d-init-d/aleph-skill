@@ -46,8 +46,8 @@ def _run_cli(script: str, args: list[str]) -> subprocess.CompletedProcess[str]:
 
 class TestV2100UpgradeRegressions(unittest.TestCase):
     def test_version_constants_bumped_to_2_10_0(self) -> None:
-        pkg_ver = tuple(int(part) for part in PACKAGE_VERSION.split("."))
-        val_ver = tuple(int(part) for part in VALIDATOR_VERSION.split("."))
+        pkg_ver = tuple(int(part) for part in PACKAGE_VERSION.split("-", 1)[0].split("."))
+        val_ver = tuple(int(part) for part in VALIDATOR_VERSION.split("-", 1)[0].split("."))
         self.assertGreaterEqual(pkg_ver, (2, 10, 0))
         self.assertGreaterEqual(val_ver, (2, 10, 0))
 

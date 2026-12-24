@@ -780,8 +780,107 @@ class ReceiptAndResearchHardeningTests(unittest.TestCase):
                 "artifact_paths": {
                     "evidence_map": "evidence-map.csv",
                     "research_import_receipt": "evidence-map.csv.import-receipt.json",
+                    "evidence_provenance": "evidence-provenance.json",
                 },
             }
+            # Legacy HMAC-only import without C01 grounding bindings stays non-verified.
+            self.assertFalse(_d_research_verified(workspace, manifest, hmac_key=key))
+
+            # Re-import with verified C01 capture + grounding bindings sidecar.
+            cap_bytes = b"Claim. Anchor\n"
+            cap_hash = "sha256:" + hashlib.sha256(cap_bytes).hexdigest()
+            (workspace / "evidence").mkdir(exist_ok=True)
+            (workspace / "evidence" / "C001.txt").write_bytes(cap_bytes)
+            (workspace / "activity-log.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "activity_id": "activity:1",
+                            "branch_id": "documentary",
+                            "question_ids": ["Q1"],
+                            "outcome": "success",
+                            "started_at": "2020-01-02T00:00:00Z",
+                            "finished_at": "2020-01-02T00:00:01Z",
+                            "final_url": "https://example.com",
+                            "output_capture_ids": ["capture:1"],
+                            "action_type": "open",
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            (workspace / "capture-records.json").write_text(
+                json.dumps(
+                    [
+                        {
+                            "capture_id": "capture:1",
+                            "source_id": "source:1",
+                            "activity_id": "activity:1",
+                            "branch_id": "documentary",
+                            "source_url": "https://example.com",
+                            "raw_text_ref": "evidence/C001.txt",
+                            "bytes_hash": cap_hash,
+                            "byte_length": len(cap_bytes),
+                        }
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            gb_path = workspace / "grounding-bindings.json"
+            gb_path.write_text(
+                json.dumps(
+                    {
+                        "contract_version": "d-research.grounding-bindings/v1",
+                        "verifier_version": "d-research.grounding-bindings/v1+3.11.0-rc.1",
+                        "generated_at": "2020-01-02T00:00:02Z",
+                        "ledger": {
+                            "path": ledger.name,
+                            "sha256": "sha256:" + hashlib.sha256(ledger.read_bytes()).hexdigest(),
+                        },
+                        "bindings": [
+                            {
+                                "binding_id": "gb:claim1",
+                                "claim_id": "claim1",
+                                "capture_id": "capture:1",
+                                "source_id": "source:1",
+                                "activity_id": "activity:1",
+                                "source_url": "https://example.com",
+                                "snapshot_path": "evidence/C001.txt",
+                                "snapshot_sha256": cap_hash,
+                                "byte_length": len(cap_bytes),
+                                "integrity_status": "verified",
+                                "support_status": "supports",
+                                "reason_codes": [],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            completed_c01 = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPTS / "import_research_ledger.py"),
+                    "--ledger",
+                    str(ledger),
+                    "--hmac",
+                    str(sidecar),
+                    "--hmac-key-env",
+                    "TEST_D_RESEARCH_KEY",
+                    "--grounding-bindings",
+                    str(gb_path),
+                    "--out",
+                    str(workspace / "evidence-map.csv"),
+                    "--workspace",
+                    str(workspace),
+                ],
+                cwd=ROOT,
+                env={**__import__("os").environ, "TEST_D_RESEARCH_KEY": key.decode()},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(completed_c01.returncode, 0, completed_c01.stderr + completed_c01.stdout)
             self.assertTrue(_d_research_verified(workspace, manifest, hmac_key=key))
             receipt_path = workspace / "evidence-map.csv.import-receipt.json"
             audit_path = workspace / "evidence-map.csv.audit.json"

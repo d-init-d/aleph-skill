@@ -1,5 +1,7 @@
 # Search and browser candidate contract
 
+Release candidate 3.11.0-rc.2 is prepared for the existing owner-directed two-waiver promotion policy. Earlier release records, including signed RC1, remain historical. Actual local verification, independent agent review, owner confirmation, signing, exact CI and upstream publication remain pending.
+
 Version `3.10.0-rc.1` is a prerelease candidate for evaluation before stable promotion.
 Published release assets are bound to its immutable tag; this does not establish
 live-provider availability or stable-release readiness.

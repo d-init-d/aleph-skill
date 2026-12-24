@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.13.0 - 2026-12-24
+
+- Preserve claim-level evidence provenance and re-check the original capture, ledger and grounding binding via the locked D Research verifier. Reject canonical ID aliases and malformed declared sidecars before producing import outputs. Legacy and absent-sidecar imports remain readable without elevating assurance.
+- Reject an unsupported edge before replacing an initialized causal model; require evidence or an explicit edge assumption rather than relying on a node assumption.
+- Preserve explicitly limited offline simulation and local-ledger imports without treating them as live research. Strengthen branch/lineage and timestep-aware validation.
+- Bundle 258 locked D Research 3.11.0 runtime files from the signed upstream tag; verify its attested source archive and exact deterministic full/runtime profile digests.
+
+## 2.13.0-rc.1 - 2026-12-23
+
+Private candidate. Verify C01 sources with locally locked D Research 3.11.0-rc.1, reject ungrounded edges before model writes, validate execution lineage and enforce limited offline assurance.
+
 ## 2.12.0 - 2026-12-07
 
 ### Added

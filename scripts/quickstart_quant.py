@@ -264,6 +264,16 @@ def main(argv: list[str] | None = None) -> int:
         write_json_atomic(ws / "branch-ledger.json", branch_doc)
 
     # Switch manifest to numerical mode with complete execution checkpoints
+    assumptions = [dict(a) for a in (manifest.get("assumptions") or []) if isinstance(a, dict)]
+    existing_aids = {str(a.get("id")) for a in assumptions if a.get("id")}
+    for aid, stmt in (
+        ("assumption:quickstart-driver", f"Quickstart exogenous driver baseline assumption for: {args.change_point}"),
+        ("assumption:quickstart-outcome", f"Quickstart endogenous outcome pass-through assumption in domain {args.domain}."),
+    ):
+        if aid not in existing_aids:
+            assumptions.append({"id": aid, "statement": stmt})
+            existing_aids.add(aid)
+    manifest["assumptions"] = assumptions
     manifest["simulation_mode"] = "deterministic"
     manifest["status"] = "complete"
     manifest["formula_version"] = args.formula_version

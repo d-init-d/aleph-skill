@@ -141,6 +141,7 @@ ARTIFACT_PATH_FIELDS = frozenset(
         "calibration_bundle",
         "roleplay_receipts",
         "research_import_receipt",
+        "evidence_provenance",
         "candidate_nodes",
         "candidate_edges",
         "causal_proposal",
@@ -219,6 +220,8 @@ EDGE_FIELDS = frozenset(
         "lag_distribution",
         "lag_ticks",
         "lag_unit",
+        "lag_duration",
+        "lag_conversion_policy",
         "context_modifiers",
         "evidence",
         "assumption_ref",
@@ -385,6 +388,8 @@ BRANCH_FIELDS = frozenset(
         "interval",
         "calibration_policy_ref",
         "representative_run",
+        "model_hash",
+        "run_hash",
         "derivation",
         "engine_cluster_id",
         "member_count",
@@ -552,6 +557,7 @@ EXECUTION_FIELDS = frozenset(
         "subagents",
         "repair_cycles_completed",
         "checkpoints",
+        "checkpoint_audit",
     }
 )
 ADAPTIVE_SCOPE_FIELDS = frozenset(
@@ -598,6 +604,7 @@ CHECKPOINT_FIELDS = frozenset(
         "validated",
     }
 )
+CHECKPOINT_AUDIT_ENTRY_FIELDS = frozenset({"applicable", "status", "reason", "artifacts"})
 
 # Nested actor objects
 RESEARCH_TRACK_FIELDS = frozenset(
@@ -833,6 +840,273 @@ def parse_timestep_seconds(value: Any) -> float | None:
     return seconds if math.isfinite(seconds) and seconds > 0 else None
 
 
+_SINGLE_CALENDAR_UNIT_RE = re.compile(r"^P(?P<val>\d+(?:\.\d+)?)(?P<unit>[DWMY])$")
+
+SUPPORTED_LAG_UNITS = frozenset({"ticks", "days", "weeks", "months", "quarters", "years"})
+CALENDAR_LAG_UNITS = frozenset({"weeks", "months", "quarters", "years"})
+KNOWN_LAG_CONVERSION_POLICIES = frozenset(
+    {
+        "explicit_ticks",
+        "exact_calendar_ratio",
+        "calendar_ratio_round_half_up",
+        "fixed_seconds_30d_month_365d_year_exact",
+        "fixed_seconds_30d_month_365d_year_round_half_up",
+        "default_daily_tick_30d_month_365d_year",
+    }
+)
+
+
+def parse_calendar_unit_count(iso_text: str) -> tuple[float, str] | None:
+    """Parse single-unit ISO date duration (e.g. ``P2M``, ``P1W``, ``P3D``, ``P1Y``)."""
+    if not isinstance(iso_text, str):
+        return None
+    m = _SINGLE_CALENDAR_UNIT_RE.fullmatch(iso_text.strip())
+    if not m:
+        return None
+    return float(m.group("val")), m.group("unit")
+
+
+def convert_lag_duration_to_ticks(iso_duration: str, timestep: str | None) -> tuple[int | None, str]:
+    """Convert physical ISO duration into integer ticks with explicit calendar & rounding policy.
+
+    Returns ``(ticks, policy_name)``. Returns ``(None, reason)`` if duration/timestep is unsupported.
+    """
+    dur_parsed = parse_calendar_unit_count(iso_duration)
+    if timestep is None or not str(timestep).strip():
+        secs = parse_duration_seconds(iso_duration)
+        if secs is None:
+            return None, "unsupported_duration"
+        days = secs / 86400.0
+        ticks = max(0, int(math.floor(days + 0.5))) if days > 0 else 0
+        return ticks, "default_daily_tick_30d_month_365d_year"
+
+    step_str = str(timestep).strip()
+    step_parsed = parse_calendar_unit_count(step_str)
+    if dur_parsed is not None and step_parsed is not None:
+        d_val, d_unit = dur_parsed
+        s_val, s_unit = step_parsed
+        if d_unit == s_unit:
+            ratio = d_val / s_val
+            if abs(ratio - round(ratio)) < 1e-9:
+                return max(0, int(round(ratio))), "exact_calendar_ratio"
+            ticks = max(1, int(math.floor(ratio + 0.5))) if ratio > 0 else 0
+            return ticks, "calendar_ratio_round_half_up"
+        if {d_unit, s_unit} <= {"M", "Y"}:
+            d_months = d_val * (12 if d_unit == "Y" else 1)
+            s_months = s_val * (12 if s_unit == "Y" else 1)
+            ratio = d_months / s_months
+            if abs(ratio - round(ratio)) < 1e-9:
+                return max(0, int(round(ratio))), "exact_calendar_ratio"
+            ticks = max(1, int(math.floor(ratio + 0.5))) if ratio > 0 else 0
+            return ticks, "calendar_ratio_round_half_up"
+        if {d_unit, s_unit} <= {"D", "W"}:
+            d_days = d_val * (7 if d_unit == "W" else 1)
+            s_days = s_val * (7 if s_unit == "W" else 1)
+            ratio = d_days / s_days
+            if abs(ratio - round(ratio)) < 1e-9:
+                return max(0, int(round(ratio))), "exact_calendar_ratio"
+            ticks = max(1, int(math.floor(ratio + 0.5))) if ratio > 0 else 0
+            return ticks, "calendar_ratio_round_half_up"
+
+    dur_secs = parse_duration_seconds(iso_duration)
+    step_secs = parse_timestep_seconds(step_str)
+    if dur_secs is None or step_secs is None or step_secs <= 0:
+        return None, "unsupported_calendar_or_timestep"
+    ratio = dur_secs / step_secs
+    if abs(ratio - round(ratio)) < 1e-9:
+        return max(0, int(round(ratio))), "fixed_seconds_30d_month_365d_year_exact"
+    ticks = max(1, int(math.floor(ratio + 0.5))) if ratio > 0 else 0
+    return ticks, "fixed_seconds_30d_month_365d_year_round_half_up"
+
+
+def _canonical_unit_matches_duration(lag_unit: str, iso_duration: str) -> bool:
+    if lag_unit == "ticks":
+        return False
+    parsed = parse_calendar_unit_count(iso_duration)
+    if parsed is None:
+        return lag_unit in {"days", "weeks", "months", "quarters", "years"}
+    val, iso_unit = parsed
+    if iso_unit == "D":
+        return lag_unit == "days"
+    if iso_unit == "W":
+        return lag_unit == "weeks"
+    if iso_unit == "M":
+        if lag_unit == "months":
+            return True
+        if lag_unit == "quarters":
+            return abs(val % 3.0) < 1e-9
+        return False
+    if iso_unit == "Y":
+        return lag_unit == "years"
+    return False
+
+
+def check_annotated_edge_lag_consistency(
+    edge: dict[str, Any],
+    *,
+    timestep: str | None = None,
+    pointer_prefix: str = "",
+) -> list[dict[str, Any]]:
+    """Validate annotated edge lag metadata against workspace timestep using shared conversion rules.
+
+    Unannotated legacy edges (no ``lag_duration``, no ``lag_conversion_policy``, and ``lag_unit``
+    absent or in ``{"days", "ticks"}``) return an empty list so legacy behavior stays untouched.
+    """
+    violations: list[dict[str, Any]] = []
+    raw_unit = edge.get("lag_unit")
+    raw_dur = edge.get("lag_duration")
+    raw_policy = edge.get("lag_conversion_policy")
+    raw_ticks = edge.get("lag_ticks")
+
+    has_dur = raw_dur is not None
+    has_policy = raw_policy is not None
+    has_cal_unit = isinstance(raw_unit, str) and raw_unit in CALENDAR_LAG_UNITS
+
+    if not has_dur and not has_policy and not has_cal_unit:
+        return violations
+
+    def _ptr(field: str) -> str:
+        return f"{pointer_prefix}/{field}" if pointer_prefix else field
+
+    if raw_unit is not None and (not isinstance(raw_unit, str) or raw_unit not in SUPPORTED_LAG_UNITS):
+        violations.append(
+            {
+                "pointer": _ptr("lag_unit"),
+                "message": "unsupported lag unit",
+                "expected": sorted(SUPPORTED_LAG_UNITS),
+                "actual": raw_unit,
+            }
+        )
+        return violations
+
+    if has_policy:
+        if not isinstance(raw_policy, str) or raw_policy not in KNOWN_LAG_CONVERSION_POLICIES:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_conversion_policy"),
+                    "message": "unknown or unsupported lag_conversion_policy",
+                    "expected": sorted(KNOWN_LAG_CONVERSION_POLICIES),
+                    "actual": raw_policy,
+                }
+            )
+            return violations
+
+    if raw_policy == "explicit_ticks":
+        if raw_unit is not None and raw_unit != "ticks":
+            violations.append(
+                {
+                    "pointer": _ptr("lag_unit"),
+                    "message": "explicit_ticks lag_conversion_policy requires lag_unit='ticks'",
+                    "expected": "ticks",
+                    "actual": raw_unit,
+                }
+            )
+        if has_dur:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_duration"),
+                    "message": "explicit_ticks lag_conversion_policy cannot declare physical lag_duration",
+                    "expected": None,
+                    "actual": raw_dur,
+                }
+            )
+        if type(raw_ticks) is not int or raw_ticks < 0:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_ticks"),
+                    "message": "explicit_ticks requires a non-negative integer lag_ticks",
+                    "expected": "non-negative int",
+                    "actual": raw_ticks,
+                }
+            )
+        return violations
+
+    # Physical lag annotation path
+    if not isinstance(raw_dur, str) or parse_duration_seconds(raw_dur) is None:
+        violations.append(
+            {
+                "pointer": _ptr("lag_duration"),
+                "message": "annotated physical lag requires a valid ISO-8601 lag_duration",
+                "expected": "ISO-8601 duration (e.g. P2M, P2W, P3D)",
+                "actual": raw_dur,
+            }
+        )
+        return violations
+
+    if isinstance(raw_unit, str) and not _canonical_unit_matches_duration(raw_unit, raw_dur):
+        violations.append(
+            {
+                "pointer": _ptr("lag_unit"),
+                "message": f"lag_unit '{raw_unit}' is inconsistent with lag_duration '{raw_dur}'",
+                "expected": raw_dur,
+                "actual": raw_unit,
+            }
+        )
+
+    lag_dist = edge.get("lag_distribution")
+    if isinstance(lag_dist, dict) and lag_dist.get("type") == "fixed" and isinstance(lag_dist.get("fixed"), str):
+        fixed_secs = parse_duration_seconds(lag_dist["fixed"])
+        dur_secs = parse_duration_seconds(raw_dur)
+        if fixed_secs is None or dur_secs is None or abs(fixed_secs - dur_secs) > 1e-6:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_distribution/fixed"),
+                    "message": f"lag_distribution.fixed '{lag_dist.get('fixed')}' disagrees with lag_duration '{raw_dur}'",
+                    "expected": raw_dur,
+                    "actual": lag_dist.get("fixed"),
+                }
+            )
+
+    if timestep is not None and str(timestep).strip():
+        expected_ticks, expected_policy = convert_lag_duration_to_ticks(raw_dur, str(timestep).strip())
+        if expected_ticks is None:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_duration"),
+                    "message": f"cannot convert lag_duration '{raw_dur}' under timestep '{timestep}' ({expected_policy})",
+                    "expected": timestep,
+                    "actual": raw_dur,
+                }
+            )
+            return violations
+        if raw_ticks is not None and (type(raw_ticks) is not int or raw_ticks != expected_ticks):
+            violations.append(
+                {
+                    "pointer": _ptr("lag_ticks"),
+                    "message": (
+                        f"annotated lag_ticks ({raw_ticks}) disagrees with lag_duration '{raw_dur}' "
+                        f"under timestep '{timestep}' (expected {expected_ticks})"
+                    ),
+                    "expected": expected_ticks,
+                    "actual": raw_ticks,
+                }
+            )
+        if has_policy and raw_policy != expected_policy:
+            violations.append(
+                {
+                    "pointer": _ptr("lag_conversion_policy"),
+                    "message": (
+                        f"lag_conversion_policy '{raw_policy}' disagrees with canonical policy '{expected_policy}' "
+                        f"for lag_duration '{raw_dur}' under timestep '{timestep}'"
+                    ),
+                    "expected": expected_policy,
+                    "actual": raw_policy,
+                }
+            )
+    elif raw_policy == "default_daily_tick_30d_month_365d_year":
+        expected_ticks, _ = convert_lag_duration_to_ticks(raw_dur, None)
+        if expected_ticks is not None and raw_ticks is not None and (type(raw_ticks) is not int or raw_ticks != expected_ticks):
+            violations.append(
+                {
+                    "pointer": _ptr("lag_ticks"),
+                    "message": f"annotated lag_ticks ({raw_ticks}) disagrees with default daily conversion ({expected_ticks}) for '{raw_dur}'",
+                    "expected": expected_ticks,
+                    "actual": raw_ticks,
+                }
+            )
+    return violations
+
+
 def has_id_prefix(value: Any, kind: str) -> bool:
     return nonempty_str(value) and any(str(value).startswith(prefix) for prefix in ID_PREFIXES[kind])
 
@@ -876,3 +1150,151 @@ def schema_is_v2_1(version: Any) -> bool:
 
 def schema_is_legacy(version: Any) -> bool:
     return isinstance(version, str) and version in {"1.2.0", "1.1.0"}
+
+
+RUN_REF_ID_RE = re.compile(r"^run:(\d{1,20})$")
+
+
+def parse_run_ref_id(value: Any) -> int | None:
+    """Parse canonical 'run:<int>' reference into a non-negative integer run ID."""
+    if not isinstance(value, str):
+        return None
+    match = RUN_REF_ID_RE.fullmatch(value.strip())
+    return int(match.group(1)) if match is not None else None
+
+
+def match_trace_edge_id(raw_edge_id: Any, edge_by_id: dict[str, Any]) -> str | None:
+    """Resolve a trace step edge_id to its canonical key in edge_by_id."""
+    if not isinstance(raw_edge_id, str):
+        return None
+    eid = raw_edge_id.strip()
+    if not eid:
+        return None
+    if eid in edge_by_id:
+        return eid
+    if ":" in eid:
+        bare = eid.split(":", 1)[1]
+        if bare in edge_by_id:
+            return bare
+    else:
+        for prefix in ("causal:", "edge:"):
+            candidate = f"{prefix}{eid}"
+            if candidate in edge_by_id:
+                return candidate
+    return None
+
+
+def trace_step_run_ids(step: dict[str, Any]) -> set[int]:
+    """Return the run ID(s) addressed by a JSON execution-trace step or legacy JSONL row."""
+    run_ids: set[int] = set()
+    if "sample_id" in step:
+        sid = step.get("sample_id")
+        if isinstance(sid, int) and not isinstance(sid, bool) and sid >= 0:
+            run_ids.add(sid)
+        return run_ids
+    rid = step.get("run_id")
+    if isinstance(rid, int) and not isinstance(rid, bool) and rid >= 0:
+        run_ids.add(rid)
+    refs = step.get("sample_refs")
+    if isinstance(refs, list):
+        for ref in refs:
+            parsed = parse_run_ref_id(ref)
+            if parsed is not None:
+                run_ids.add(parsed)
+    return run_ids
+
+
+def derive_engine_branch_dependencies(
+    *,
+    representative_run: Any,
+    trace_doc: dict[str, Any] | None,
+    trace_rows: list[Any] | None,
+    edge_by_id: dict[str, Any],
+    valid_evidence_ids: set[str],
+    replay_run_steps: Any = None,
+) -> dict[str, Any]:
+    """Derive canonical engine_derived branch causal_trace and evidence_ids from the
+    validated representative execution trace for that specific branch.
+
+    Rules:
+    - Never union untrusted branch-declared causal_trace edges.
+    - Never silently union steps belonging to unrelated representative runs.
+    - Do NOT filter delivered steps on nonzero delta/contribution (zero-delta
+      delivered/blocked-target steps remain executed causal dependencies).
+    - Inherit ONLY genuine evidence IDs bound to the executed dependency edges.
+    """
+    rep_run_id = parse_run_ref_id(representative_run)
+    if rep_run_id is None:
+        return {
+            "ok": False,
+            "reason": "MISSING_REPRESENTATIVE_RUN",
+            "representative_run": representative_run,
+            "source": "none",
+            "executed_edge_ids": [],
+            "causal_trace": [],
+            "evidence_ids": [],
+        }
+
+    rows = [s for s in (trace_rows or []) if isinstance(s, dict)]
+    matching_steps = [s for s in rows if rep_run_id in trace_step_run_ids(s)]
+    trace_doc_run_id = parse_run_ref_id(trace_doc.get("run_id")) if isinstance(trace_doc, dict) else None
+
+    if matching_steps:
+        selected_steps = matching_steps
+        source = "artifact_trace"
+    elif trace_doc_run_id == rep_run_id:
+        selected_steps = []
+        source = "artifact_trace_empty"
+    elif callable(replay_run_steps):
+        replayed = replay_run_steps(rep_run_id)
+        if isinstance(replayed, list):
+            selected_steps = [s for s in replayed if isinstance(s, dict)]
+            source = "replayed_representative_run"
+        else:
+            return {
+                "ok": False,
+                "reason": "REPRESENTATIVE_TRACE_UNAVAILABLE",
+                "representative_run": f"run:{rep_run_id}",
+                "source": "none",
+                "executed_edge_ids": [],
+                "causal_trace": [],
+                "evidence_ids": [],
+            }
+    else:
+        return {
+            "ok": False,
+            "reason": "REPRESENTATIVE_TRACE_UNAVAILABLE",
+            "representative_run": f"run:{rep_run_id}",
+            "source": "none",
+            "executed_edge_ids": [],
+            "causal_trace": [],
+            "evidence_ids": [],
+        }
+
+    executed_set: set[str] = set()
+    for step in selected_steps:
+        matched = match_trace_edge_id(step.get("edge_id"), edge_by_id)
+        if matched is not None:
+            executed_set.add(matched)
+
+    dep_edge_ids = sorted(executed_set)
+    ev_set: set[str] = set()
+    for eid in dep_edge_ids:
+        edge_obj = edge_by_id.get(eid)
+        if isinstance(edge_obj, dict):
+            for raw_ev in ensure_list(edge_obj.get("evidence")):
+                if nonempty_str(raw_ev):
+                    ev_id = str(raw_ev).strip()
+                    if ev_id in valid_evidence_ids:
+                        ev_set.add(ev_id)
+
+    return {
+        "ok": True,
+        "reason": "OK",
+        "representative_run": f"run:{rep_run_id}",
+        "source": source,
+        "executed_edge_ids": dep_edge_ids,
+        "causal_trace": list(dep_edge_ids),
+        "evidence_ids": sorted(ev_set),
+    }
+

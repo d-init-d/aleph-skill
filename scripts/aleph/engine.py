@@ -39,6 +39,7 @@ from .schema import (
     RETENTION_MODES,
     RETENTION_UNITS,
     TRANSFORMS,
+    check_annotated_edge_lag_consistency,
     parse_duration_seconds,
 )
 
@@ -497,6 +498,7 @@ def compile_model(
     *,
     formula_version: str = FORMULA_VERSION,
     stochastic_shocks: list[dict[str, Any]] | None = None,
+    timestep: str | None = None,
 ) -> ComputationalModel:
     """Compile public artifacts without treating simulated ``state_after`` as evidence.
 
@@ -609,13 +611,30 @@ def compile_model(
         if not edge_id or source not in model.variables or target not in model.variables:
             continue
         strength = _finite_number(raw.get("base_strength", raw.get("strength", raw.get("effect_size", 0.0))))
+        lag_violations = check_annotated_edge_lag_consistency(raw, timestep=timestep)
+        if lag_violations:
+            raise ValueError(f"LAG: edge {edge_id} {lag_violations[0]['message']}")
         lag_distribution = _normalise_lag_distribution(raw.get("lag_distribution"))
         raw_lag = raw.get("lag_ticks", 0)
-        lag = _representative_lag(lag_distribution) if lag_distribution else _duration_ticks(raw_lag)
-        lag_unit = "days" if lag_distribution is not None or isinstance(raw_lag, str) else "ticks"
-        lag_unit = str(raw.get("lag_unit", lag_unit))
-        if lag_unit not in {"days", "ticks"}:
-            raise ValueError(f"edge {edge_id} lag_unit must be days or ticks")
+        raw_lag_unit = raw.get("lag_unit")
+        has_preconverted_ticks = (
+            isinstance(raw_lag, int)
+            and not isinstance(raw_lag, bool)
+            and raw_lag >= 0
+            and isinstance(raw.get("lag_conversion_policy"), str)
+            and bool(str(raw.get("lag_conversion_policy")).strip())
+        )
+        if has_preconverted_ticks and (lag_distribution is None or lag_distribution.get("type") == "fixed"):
+            lag = int(raw_lag)
+            lag_unit = "ticks"
+            if lag_distribution is not None:
+                lag_distribution = {"type": "fixed", "fixed": lag}
+        else:
+            lag = _representative_lag(lag_distribution) if lag_distribution else _duration_ticks(raw_lag)
+            lag_unit = "days" if lag_distribution is not None or isinstance(raw_lag, str) else "ticks"
+            lag_unit = str(raw_lag_unit if raw_lag_unit is not None else lag_unit)
+            if lag_unit not in {"days", "ticks"}:
+                raise ValueError(f"edge {edge_id} lag_unit must be days or ticks")
         distribution = raw.get("effect_distribution")
         if distribution is None and isinstance(raw.get("effect_parameter"), dict):
             candidate = raw["effect_parameter"]

@@ -37,9 +37,9 @@ from run_pipeline import run_pipeline  # noqa: E402
 
 
 class TestV2120UpgradeRegressions(unittest.TestCase):
-    def test_version_constants_2_12_0(self) -> None:
-        self.assertEqual(PACKAGE_VERSION, "2.12.0")
-        self.assertEqual(VALIDATOR_VERSION, "2.12.0")
+    def test_version_constants_match_current_release(self) -> None:
+        self.assertEqual(PACKAGE_VERSION, "2.13.0")
+        self.assertEqual(VALIDATOR_VERSION, "2.13.0")
 
     def test_split_causal_chain_notes_and_bilingual_pack_ontology(self) -> None:
         chains = _split_causal_chain("Policy Rate -> Credit Spread -> Output Gap")
@@ -236,39 +236,53 @@ class TestV2120UpgradeRegressions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
             ledger_csv = d / "claims.csv"
+            d_research_14_fields = [
+                "claim_id", "claim", "sub_question", "source_title", "source_url",
+                "source_type", "date_published", "date_accessed", "access_method",
+                "evidence", "quote_or_anchor", "contradiction", "confidence", "notes",
+            ]
             with ledger_csv.open("w", encoding="utf-8", newline="") as fh:
-                writer = csv.DictWriter(
-                    fh,
-                    fieldnames=["claim_id", "record_type", "claim", "notes", "confidence"],
-                )
+                writer = csv.DictWriter(fh, fieldnames=d_research_14_fields)
                 writer.writeheader()
-                writer.writerow(
+                for row in (
                     {
                         "claim_id": "CLM-SIB-1",
-                        "record_type": "claim",
                         "claim": "Monetary tightening affects inflation",
-                        "notes": "",
+                        "source_url": "https://example.org/sib-1",
+                        "evidence": "Monetary tightening affects inflation",
                         "confidence": "high",
-                    }
-                )
-                writer.writerow(
+                        "notes": "",
+                    },
                     {
                         "claim_id": "CLM-KV-1",
-                        "record_type": "claim",
                         "claim": "Global surface temperature shifts monsoon rainfall",
-                        "notes": "causal_src=global surface temperature; causal_tgt=monsoon precipitation; causal_sign=negative; causal_lag=1",
+                        "source_url": "https://example.org/kv-1",
+                        "evidence": "Global surface temperature shifts monsoon rainfall",
                         "confidence": "medium",
-                    }
-                )
-                writer.writerow(
+                        "notes": "causal_src=global surface temperature; causal_tgt=monsoon precipitation; causal_sign=negative; causal_lag=1",
+                    },
                     {
                         "claim_id": "CLM-CHAIN-1",
-                        "record_type": "claim",
                         "claim": "Policy Rate increases Bond Yields, which decreases Investment",
-                        "notes": "",
+                        "source_url": "https://example.org/chain-1",
+                        "evidence": "Policy Rate increases Bond Yields, which decreases Investment",
                         "confidence": "medium",
-                    }
-                )
+                        "notes": "",
+                    },
+                ):
+                    full_row = {k: "" for k in d_research_14_fields}
+                    full_row.update(
+                        sub_question="Q1",
+                        source_title="Synthetic",
+                        source_type="official",
+                        date_published="2025-01-01",
+                        date_accessed="2026-01-01",
+                        access_method="api_fetch",
+                        quote_or_anchor=row["evidence"],
+                        contradiction="none",
+                    )
+                    full_row.update(row)
+                    writer.writerow(full_row)
 
             (d / "causal-claims.json").write_text(
                 json.dumps(
