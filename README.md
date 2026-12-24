@@ -1,5 +1,7 @@
 # Aleph Skill
 
+![Aleph — timelines, causality, and scenarios branching from a change point](https://raw.githubusercontent.com/d-init-d/aleph-skill/160c096a93f58e16eb7eb64001fe9f0c613c40c7/docs/assets/aleph-readme.png)
+
 > **v2.13.0** · Bundles the locked D Research 3.11.0 runtime, derived from its signed, independently verified upstream source release. Install the versioned archive from [GitHub Releases](https://github.com/d-init-d/aleph-skill/releases) and verify its SHA-256 and provenance.
 
 **Evidence-grounded timeline simulation for agents that need to reason from one change point across counterfactual pasts, alternate presents, and branching futures.**
